@@ -38,7 +38,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/devices/delete', [DeviceController::class, 'deleteDevices'])->name('devices.delete');
   Route::post('/devices/restore', [DeviceController::class, 'restoreDevices'])->name('devices.restore');
   Route::get('/device/{device}', [DeviceController::class, 'show'])->name('devices.show');
-  Route::post('/device/{device}', [DeviceController::class, 'edit'])->name('devices.edit');
+  Route::post('/device/{device}', [DeviceController::class, 'update'])->name('devices.update');
 
   Route::get('/groups', [GroupController::class, 'list'])->name('groups.list');
   Route::post('/groups/create', [GroupController::class, 'create'])->name('groups.create');
