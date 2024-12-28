@@ -97,17 +97,19 @@ class UserController extends Controller {
         'password' => $row[1],
         'role' => $row[2],
         'first_name' => $row[3],
-        'last_name' => $row[4],
-        'phone_number' => $row[5],
-        'birth_date' => $row[6],
-        'gender' => $row[7],
-        'emergency_contact_name' => $row[8],
-        'emergency_contact_no' => $row[9],
-        'address1' => $row[10],
-        'barangay' => $row[11],
-        'municipality' => $row[12],
-        'zip_code' => $row[13],
-        'province' => $row[14]
+        'middle_name' => $row[4],
+        'last_name' => $row[5],
+        'phone_number' => $row[6],
+        'birth_date' => $row[7],
+        'gender' => $row[8],
+        'emergency_contact_name' => $row[9],
+        'emergency_contact_no' => $row[10],
+        'address1' => $row[11],
+        'address2' => $row[12],
+        'barangay' => $row[13],
+        'municipality' => $row[14],
+        'zip_code' => $row[15],
+        'province' => $row[16]
       ];
     }
 

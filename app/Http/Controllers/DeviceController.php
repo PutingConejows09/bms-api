@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\User;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,6 +29,10 @@ class DeviceController extends Controller {
       $devices->where('model', 'like', '%' . $request->search . '%')
         ->orWhere('group_id', 'like', '%' . $request->search . '%')
         ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+    }
+
+    if($request->has('status')) {
+      $devices->whereIn('status', $request->input('status'));
     }
 
     if($request->has('available')) {
@@ -67,6 +72,45 @@ class DeviceController extends Controller {
 
     return response()->json('Device successfully created');
   }
+
+  /**
+   * Show a device
+   */
+  public function show(Request $request, string $deviceId): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized', 401);
+    }
+
+    try {
+      $device = Device::findOrFail($deviceId);
+    }
+    catch(Exception $e) {
+      return response()->json('No device found with id: ' . $deviceId, 404);
+    }
+
+    return response()->json($device);
+  }
+
+  public function update(Request $request, string $deviceId): JsonResponse {
+    $formFields = $request->validate([
+      'group_id' => 'nullable|exists:groups,id',
+      'model' => 'required',
+      'serial_no' => 'required',
+      'lat' => 'nullable',
+      'lon' => 'nullable'
+    ]);
+
+    try {
+      $device = Device::where('id', $deviceId)->get()->first();
+      $device->update($formFields);
+    }
+    catch(Exception $e) {
+      return response()->json('No device found with id: ' . $deviceId, 404);
+    }
+
+    return response()->json('Device successfully updated');
+  }
+
 
   /**
    * Delete Devices

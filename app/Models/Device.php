@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * 
+ *
  *
  * @property-read \App\Models\Group|null $group
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Device newModelQuery()
@@ -22,6 +22,14 @@ class Device extends Model {
   use SoftDeletes;
 
   protected $guarded = ['id'];
+
+  protected function casts(): array
+  {
+    return [
+      'lat' => 'float',
+      'lon' => 'float'
+    ];
+  }
 
   public function group(): BelongsTo {
     return $this->belongsTo(Group::class);
