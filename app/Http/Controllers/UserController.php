@@ -114,13 +114,21 @@ class UserController extends Controller {
     }
 
     try {
-      User::insertOrIgnore($insertPayload);
+      $affected = User::insertOrIgnore($insertPayload);
     }
     catch(Exception $e) {
       return response($e->getMessage(), 400);
     }
 
-    return response()->json('Import successful');
+    if($affected === count($insertPayload)) {
+      return response()->json('Imported ' . $affected . ' users!');
+    }
+    else if($affected === 0) {
+      return response()->json('No users imported! Possible duplicates.');
+    }
+    else {
+      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected) . ' rows!';
+    }
   }
 
   /**
