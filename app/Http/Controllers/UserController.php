@@ -31,22 +31,22 @@ class UserController extends Controller {
 
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
-    if($request->has('search')) {
+    if($request->has('search') && !empty($request->input('search'))) {
       $query->where('first_name', 'like', '%' . $request->search . '%')
         ->orWhere('last_name', 'like', '%' . $request->search . '%')
         ->orWhere('email', 'like', '%' . $request->search . '%')
         ->orWhere('phone_number', 'like', '%' . $request->search . '%');
     }
 
-    if($request->has('roles')) {
+    if($request->has('roles') && !empty($request->input('roles'))) {
       $query->whereIn('role', $request->input('roles'));
     }
 
-    if($request->has('status')) {
+    if($request->has('status') && !empty($request->input('status'))) {
       $query->whereIn('status', $request->input('status'));
     }
 
-    if($request->has('available')) {
+    if($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $query->doesntHave('group') :
         $query->has('group');
@@ -84,6 +84,7 @@ class UserController extends Controller {
     $request->validate(['file' => ['required', 'mimetypes:text/csv,text/plain,application/csv,text/comma-separated-values,text/anytext,application/octet-stream,application/txt', 'max:12288']]);
 
     $fileContents = file($request->file('file')->getPathname());
+    $permissionDeniedCount = 0;
     $insertPayload = [];
     foreach($fileContents as $key => $line) {
       if($key === 0) {
@@ -91,11 +92,23 @@ class UserController extends Controller {
       }
 
       $row = str_getcsv($line);
+      if(count($row) !== 17) {
+        continue;
+      }
+
+      $role = 'employee';
+      if($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
+        $permissionDeniedCount++;
+      }
+
+      if($request->user()->role === 'superadmin') {
+        $role = $row[2];
+      }
 
       $insertPayload[] = [
         'email' => $row[0],
         'password' => $row[1],
-        'role' => $row[2],
+        'role' => $role,
         'first_name' => $row[3],
         'middle_name' => $row[4],
         'last_name' => $row[5],
@@ -120,14 +133,22 @@ class UserController extends Controller {
       return response($e->getMessage(), 400);
     }
 
-    if($affected === count($insertPayload)) {
-      return response()->json('Imported ' . $affected . ' users!');
+    $request->user()->activityLogs()->create([
+      'action' => 'ImportUsers',
+      'description' => $affected . 'employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $insertPayload
+      ]
+    ]);
+
+    if($affected === count($insertPayload) && !empty($insertPayload)) {
+      return response()->json('Imported ' . $affected . ' users!' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
     else if($affected === 0) {
-      return response()->json('No users imported! Possible duplicates.');
+      return response()->json('No users imported! Possible duplicates.' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
     else {
-      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected) . ' rows!';
+      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected . ' rows! ' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
   }
 
@@ -223,6 +244,15 @@ class UserController extends Controller {
 
     $message = implode(' ', $message);
 
+    $request->user()->activityLogs()->create([
+      'action' => 'UserDelete',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' deleted by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users'),
+        'messages' => $message
+      ]
+    ]);
+
     if ($usersAffected === 0) {
       return response()->json('No users to delete. ' . $message);
     }
@@ -252,6 +282,14 @@ class UserController extends Controller {
     if ($usersAffected === 0) {
       return response()->json('No users to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserRestore',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' restored by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users')
+      ]
+    ]);
 
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
   }
@@ -287,6 +325,15 @@ class UserController extends Controller {
     ]));
 
     $user->update($formFields);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserUpdate',
+      'description' => 'User ' . $user->id . ' updated by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'old' => $user,
+        'details' => $formFields
+      ]
+    ]);
 
     return response()->json([
       'message' => 'User has been successfully updated.'

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Models\User;
 use Carbon\Carbon;
@@ -68,7 +69,13 @@ class DeviceController extends Controller {
       'lon' => 'nullable'
     ]);
 
-    Device::create($formFields);
+    $device = Device::create($formFields);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceCreate',
+      'related_id' => $device->id,
+      'description' => 'Device successfully created with id of ' . $device->id
+    ]);
 
     return response()->json('Device successfully created');
   }
@@ -83,8 +90,20 @@ class DeviceController extends Controller {
 
     try {
       $device = Device::findOrFail($deviceId);
+
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceView',
+        'related_id' => $deviceId,
+        'description' => 'Device ' . $deviceId . ' viewed'
+      ]);
     }
     catch(Exception $e) {
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceNotFound',
+        'related_id' => $deviceId,
+        'description' => 'Device ' . $deviceId . ' was not found'
+      ]);
+
       return response()->json('No device found with id: ' . $deviceId, 404);
     }
 
@@ -103,6 +122,13 @@ class DeviceController extends Controller {
     try {
       $device = Device::where('id', $deviceId)->get()->first();
       $device->update($formFields);
+
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceNotFound',
+        'related_id' => $deviceId,
+        'description' => 'Device ' . $deviceId . ' was not found',
+        'metadata' => $formFields
+      ]);
     }
     catch(Exception $e) {
       return response()->json('No device found with id: ' . $deviceId, 404);
@@ -119,6 +145,14 @@ class DeviceController extends Controller {
     $request->validate(['devices' => 'array|required']);
 
     if($request->user()->role !== 'superadmin') {
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceDeleteUnauthorized',
+        'description' => 'Attempted to delete devices, but was unauthorized.',
+        'metadata' => [
+          'devices' => $request->input('devices')
+        ]
+      ]);
+
       return response()->json('Unauthorized.', 401);
     }
 
@@ -129,6 +163,14 @@ class DeviceController extends Controller {
     if($devicesAffected === 0) {
       return response()->json('No devices to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceDelete',
+      'description' => 'Deleted ' . $devicesAffected . ' ' . ($devicesAffected > 1 ? 'Devices' : 'Device'),
+      'metadata' => [
+        'devices' => $request->input('devices')
+      ]
+    ]);
 
     return response()->json(($devicesAffected > 1 ? 'Devices' : 'Device') . ' has been successfully deleted');
   }
@@ -156,6 +198,13 @@ class DeviceController extends Controller {
     }
 
     $devices->update(['status' => 'active']);
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceRestore',
+      'description' => 'Restored ' . $devicesAffected . ' ' . ($devicesAffected > 1 ? 'Devices' : 'Device'),
+      'metadata' => [
+        'devices' => $request->input('devices')
+      ]
+    ]);
     return response()->json(($devicesAffected > 1 ? 'Devices' : 'Device') . ' has been successfully restored');
   }
 }
