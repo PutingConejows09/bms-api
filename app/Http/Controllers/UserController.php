@@ -31,22 +31,22 @@ class UserController extends Controller {
 
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
-    if($request->has('search')) {
+    if($request->has('search') && !empty($request->input('search'))) {
       $query->where('first_name', 'like', '%' . $request->search . '%')
         ->orWhere('last_name', 'like', '%' . $request->search . '%')
         ->orWhere('email', 'like', '%' . $request->search . '%')
         ->orWhere('phone_number', 'like', '%' . $request->search . '%');
     }
 
-    if($request->has('roles')) {
+    if($request->has('roles') && !empty($request->input('roles'))) {
       $query->whereIn('role', $request->input('roles'));
     }
 
-    if($request->has('status')) {
+    if($request->has('status') && !empty($request->input('status'))) {
       $query->whereIn('status', $request->input('status'));
     }
 
-    if($request->has('available')) {
+    if($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $query->doesntHave('group') :
         $query->has('group');
