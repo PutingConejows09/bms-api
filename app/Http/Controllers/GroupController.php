@@ -32,10 +32,19 @@ class GroupController extends Controller {
       }
     }
 
-    $query = Group::withCount('devices')->with('groupAdmin');
-    if($request->has('status')) {
-      $query = $query->whereIn('status', $request->input('status'));
+    $query = Group::withTrashed();
+
+    if($request->has('status') && !empty($request->input('status'))) {
+      if(count($request->input('status')) === 1) {
+        $query = match($request->input('status')[0]) {
+          'active' => Group::withoutTrashed(),
+          'inactive' => Group::onlyTrashed(),
+          default => Group::withTrashed()
+        };
+      }
     }
+
+    $query = $query->withCount('devices')->with('groupAdmin');
 
     $groupList = $query->paginate($limit);
 
