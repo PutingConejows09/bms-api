@@ -84,6 +84,13 @@ class GroupController extends Controller {
       return response()->json(['errors' => [$e->getMessage()]], 400);
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupCreate',
+      'description' => 'Group created by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'details' => $formFields
+      ]
+    ]);
     return response()->json('Group has been successfully created');
   }
 
@@ -112,6 +119,14 @@ class GroupController extends Controller {
       return response()->json('No groups to delete');
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupDelete',
+      'description' => 'Group deleted by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'groups' => $request->input('groups')
+      ]
+    ]);
+
     return response()->json(($groupsAffected > 1 ? 'Groups' : 'Group') . ' has been successfully deleted');
   }
 
@@ -138,6 +153,14 @@ class GroupController extends Controller {
       return response()->json('No groups to delete');
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupRestore',
+      'description' => 'Groups restored by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'groups' => $request->input('groups')
+      ]
+    ]);
+
     return response()->json(($groupsAffected > 1 ? 'Groups' : 'Group') . ' has been successfully restored');
   }
 
@@ -151,6 +174,11 @@ class GroupController extends Controller {
     catch(Exception $e) {
       return response()->json($e->getMessage(), 500);
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupView',
+      'description' => 'Group ID ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
+    ]);
 
     return response()->json($group);
   }
@@ -176,6 +204,13 @@ class GroupController extends Controller {
     }
 
     $group->update($formFields);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupUpdate',
+      'description' => 'Group ID ' . $group->id . ' updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'details' => $formFields
+      ]
+    ]);
 
     return response()->json([
       'message' => 'Group has been successfully updated.'
@@ -188,6 +223,10 @@ class GroupController extends Controller {
     ]);
 
     Employee::whereIn('id', $request->post('employees'))->where('group_id', $groupId)->update(['group_id' => null]);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupRemoveEmployee',
+      'description' => 'Employees ' . implode(', ', $request->post('employees')) . ' removed from group ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
+    ]);
 
     return response()->json('Employees has been successfully removed');
   }
@@ -198,6 +237,10 @@ class GroupController extends Controller {
     ]);
 
     Employee::whereIn('id', $request->post('employees'))->update(['group_id' => $groupId]);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupAddEmployee',
+      'description' => 'Employees ' . implode(', ', $request->post('employees')) . ' added to group ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
+    ]);
 
     return response()->json('Employees has been successfully added');
   }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\GroupController;
@@ -22,6 +23,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->na
 Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
+  Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
   Route::get('/time-entries', [TimeEntryController::class, 'index'])->name('time-entries.index');
   // TODO: Apply gate / token abilities for superadmin and groupadmin as necessary.
   Route::get('/users', [UserController::class, 'users'])->name('users');
