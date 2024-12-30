@@ -84,6 +84,7 @@ class UserController extends Controller {
     $request->validate(['file' => ['required', 'mimetypes:text/csv,text/plain,application/csv,text/comma-separated-values,text/anytext,application/octet-stream,application/txt', 'max:12288']]);
 
     $fileContents = file($request->file('file')->getPathname());
+    $permissionDeniedCount = 0;
     $insertPayload = [];
     foreach($fileContents as $key => $line) {
       if($key === 0) {
@@ -91,11 +92,23 @@ class UserController extends Controller {
       }
 
       $row = str_getcsv($line);
+      if(count($row) !== 17) {
+        continue;
+      }
+
+      $role = 'employee';
+      if($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
+        $permissionDeniedCount++;
+      }
+
+      if($request->user()->role === 'superadmin') {
+        $role = $row[2];
+      }
 
       $insertPayload[] = [
         'email' => $row[0],
         'password' => $row[1],
-        'role' => $row[2],
+        'role' => $role,
         'first_name' => $row[3],
         'middle_name' => $row[4],
         'last_name' => $row[5],
@@ -120,14 +133,14 @@ class UserController extends Controller {
       return response($e->getMessage(), 400);
     }
 
-    if($affected === count($insertPayload)) {
-      return response()->json('Imported ' . $affected . ' users!');
+    if($affected === count($insertPayload) && !empty($insertPayload)) {
+      return response()->json('Imported ' . $affected . ' users!' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
     else if($affected === 0) {
-      return response()->json('No users imported! Possible duplicates.');
+      return response()->json('No users imported! Possible duplicates.' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
     else {
-      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected) . ' rows!';
+      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected . ' rows! ' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
   }
 
