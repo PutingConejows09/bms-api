@@ -140,7 +140,7 @@ class UserController extends Controller {
         'users' => $insertPayload
       ]
     ]);
-
+    
     if($affected === count($insertPayload) && !empty($insertPayload)) {
       return response()->json('Imported ' . $affected . ' users!' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
