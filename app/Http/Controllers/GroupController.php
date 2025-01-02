@@ -49,6 +49,10 @@ class GroupController extends Controller {
       }
     }
 
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->where('name', 'like', '%' . $request->search . '%');
+    }
+
     $query = $query->withCount('devices')->with('groupAdmin');
 
     $groupList = $query->paginate($limit);
