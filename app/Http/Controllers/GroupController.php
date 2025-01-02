@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,9 +17,13 @@ class GroupController extends Controller {
   /**
    * Returns the list of users in paginated form (20)
    */
-  public function list(Request $request): JsonResponse {
+  public function list(Request $request): JsonResponse|RedirectResponse {
     $user = $request->user();
     $role = $user->role;
+
+    if($role === 'groupadmin') {
+      return redirect()->route('groups.show', $request->user()->group_id);
+    }
 
     if($role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
