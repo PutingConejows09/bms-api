@@ -133,6 +133,14 @@ class UserController extends Controller {
       return response($e->getMessage(), 400);
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'ImportUsers',
+      'description' => $affected . 'employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $insertPayload
+      ]
+    ]);
+    
     if($affected === count($insertPayload) && !empty($insertPayload)) {
       return response()->json('Imported ' . $affected . ' users!' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
     }
@@ -236,6 +244,15 @@ class UserController extends Controller {
 
     $message = implode(' ', $message);
 
+    $request->user()->activityLogs()->create([
+      'action' => 'UserDelete',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' deleted by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users'),
+        'messages' => $message
+      ]
+    ]);
+
     if ($usersAffected === 0) {
       return response()->json('No users to delete. ' . $message);
     }
@@ -265,6 +282,14 @@ class UserController extends Controller {
     if ($usersAffected === 0) {
       return response()->json('No users to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserRestore',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' restored by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users')
+      ]
+    ]);
 
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
   }
@@ -300,6 +325,15 @@ class UserController extends Controller {
     ]));
 
     $user->update($formFields);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserUpdate',
+      'description' => 'User ' . $user->id . ' updated by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'old' => $user,
+        'details' => $formFields
+      ]
+    ]);
 
     return response()->json([
       'message' => 'User has been successfully updated.'
