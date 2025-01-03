@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DeviceController extends Controller {
   public function list(Request $request): JsonResponse {
@@ -69,7 +70,7 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => 'required',
+      'serial_no' => 'required|unique:devices',
       'lat' => 'nullable',
       'lon' => 'nullable'
     ]);
@@ -101,7 +102,7 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => 'required',
+      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)],
       'lat' => 'nullable',
       'lon' => 'nullable'
     ]);
