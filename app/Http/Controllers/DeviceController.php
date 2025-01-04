@@ -36,6 +36,10 @@ class DeviceController extends Controller {
       }
     }
 
+    if($request->has('groupId') && !empty($request->input('groupId'))) {
+      $devices->where('group_id', $request->input('groupId'));
+    }
+
     if($request->has('search') && !empty($request->input('search'))) {
       $devices->where('model', 'like', '%' . $request->search . '%')
         ->orWhere('group_id', 'like', '%' . $request->search . '%')
