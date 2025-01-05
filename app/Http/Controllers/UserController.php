@@ -32,10 +32,12 @@ class UserController extends Controller {
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
     if($request->has('search') && !empty($request->input('search'))) {
-      $query->where('first_name', 'like', '%' . $request->search . '%')
-        ->orWhere('last_name', 'like', '%' . $request->search . '%')
-        ->orWhere('email', 'like', '%' . $request->search . '%')
-        ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      $query->where(function($q) use ($request) {
+        $q->where('first_name', 'like', '%' . $request->search . '%')
+          ->orWhere('last_name', 'like', '%' . $request->search . '%')
+          ->orWhere('email', 'like', '%' . $request->search . '%')
+          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      });
     }
 
     if($request->has('roles') && !empty($request->input('roles'))) {
@@ -301,7 +303,7 @@ class UserController extends Controller {
   {
     $extraRules = [];
 
-    if ($user->role === 'superadmin') {
+    if($request->user()->role === 'superadmin') {
       $extraRules = ['role' => 'nullable|in:superadmin,groupadmin,employee'];
     }
 

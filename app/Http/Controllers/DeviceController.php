@@ -27,9 +27,11 @@ class DeviceController extends Controller {
     $devices = Device::withTrashed();
 
     if($request->has('search')) {
-      $devices->where('model', 'like', '%' . $request->search . '%')
-        ->orWhere('group_id', 'like', '%' . $request->search . '%')
-        ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+      $devices->where(function($q) use ($request) {
+        $q->where('model', 'like', '%' . $request->search . '%')
+          ->orWhere('group_id', 'like', '%' . $request->search . '%')
+          ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+      });
     }
 
     if($request->has('status')) {
