@@ -9,7 +9,6 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class DeviceController extends Controller {
   public function list(Request $request): JsonResponse {
@@ -28,13 +27,21 @@ class DeviceController extends Controller {
     $devices = Device::withTrashed();
 
     if($request->has('status') && !empty($request->input('status'))) {
-      if(count($request->input('status')) === 1) {
-        $devices = match($request->input('status')[0]) {
+      if (count($request->input('status')) === 1) {
+        $devices = match ($request->input('status')[0]) {
           'active' => Device::withoutTrashed(),
           'inactive' => Device::onlyTrashed(),
           default => Device::withTrashed()
         };
       }
+    }
+
+    if($request->has('search')) {
+      $devices->where(function($q) use ($request) {
+        $q->where('model', 'like', '%' . $request->search . '%')
+          ->orWhere('group_id', 'like', '%' . $request->search . '%')
+          ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+      });
     }
 
     if($request->has('groupId') && !empty($request->input('groupId'))) {
