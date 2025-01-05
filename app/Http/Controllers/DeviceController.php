@@ -27,8 +27,8 @@ class DeviceController extends Controller {
     $devices = Device::withTrashed();
 
     if($request->has('status') && !empty($request->input('status'))) {
-      if(count($request->input('status')) === 1) {
-        $devices = match($request->input('status')[0]) {
+      if (count($request->input('status')) === 1) {
+        $devices = match ($request->input('status')[0]) {
           'active' => Device::withoutTrashed(),
           'inactive' => Device::onlyTrashed(),
           default => Device::withTrashed()
