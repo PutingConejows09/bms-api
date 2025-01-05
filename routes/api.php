@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TimeEntryController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -46,10 +47,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/groups/create', [GroupController::class, 'create'])->name('groups.create');
   Route::post('/groups/delete', [GroupController::class, 'deleteGroups'])->name('groups.deleteGroups');
   Route::post('/groups/restore', [GroupController::class, 'restoreGroups'])->name('groups.restore');
-  Route::get('/group/{group}', [GroupController::class, 'show'])->name('groups.deleteGroups');
+  Route::get('/group/{group}', [GroupController::class, 'show'])->name('groups.show');
   Route::post('/group/{group}', [GroupController::class, 'update'])->name('groups.update');
   Route::post('/group/{group}/employees/add', [GroupController::class, 'addEmployee'])->name('groups.addEmployee');
   Route::post('/group/{group}/employees/remove', [GroupController::class, 'removeEmployee'])->name('groups.removeEmployee');
+
+  Route::get('/settings', [SettingsController::class, 'list'])->name('settings.list');
+  Route::post('/settings', [SettingsController::class, 'store'])->name('settings.store');
+  Route::get('/settings/{setting}', [SettingsController::class, 'retrieve'])->name('settings.retrieve');
 
   Route::get('/verify-token', function(Request $request) {
     return response()->json(true);

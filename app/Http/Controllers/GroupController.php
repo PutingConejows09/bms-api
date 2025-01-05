@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,9 +17,13 @@ class GroupController extends Controller {
   /**
    * Returns the list of users in paginated form (20)
    */
-  public function list(Request $request): JsonResponse {
+  public function list(Request $request): JsonResponse|RedirectResponse {
     $user = $request->user();
     $role = $user->role;
+
+    if($role === 'groupadmin') {
+      return redirect()->route('groups.show', $request->user()->group_id);
+    }
 
     if($role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
@@ -32,10 +37,23 @@ class GroupController extends Controller {
       }
     }
 
-    $query = Group::withCount('devices')->with('groupAdmin');
-    if($request->has('status')) {
-      $query = $query->whereIn('status', $request->input('status'));
+    $query = Group::withTrashed();
+
+    if($request->has('status') && !empty($request->input('status'))) {
+      if(count($request->input('status')) === 1) {
+        $query = match($request->input('status')[0]) {
+          'active' => Group::withoutTrashed(),
+          'inactive' => Group::onlyTrashed(),
+          default => Group::withTrashed()
+        };
+      }
     }
+
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->where('name', 'like', '%' . $request->search . '%');
+    }
+
+    $query = $query->withCount('devices')->with('groupAdmin');
 
     $groupList = $query->paginate($limit);
 

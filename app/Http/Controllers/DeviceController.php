@@ -26,6 +26,16 @@ class DeviceController extends Controller {
 
     $devices = Device::withTrashed();
 
+    if($request->has('status') && !empty($request->input('status'))) {
+      if(count($request->input('status')) === 1) {
+        $devices = match($request->input('status')[0]) {
+          'active' => Device::withoutTrashed(),
+          'inactive' => Device::onlyTrashed(),
+          default => Device::withTrashed()
+        };
+      }
+    }
+
     if($request->has('search')) {
       $devices->where(function($q) use ($request) {
         $q->where('model', 'like', '%' . $request->search . '%')
@@ -34,11 +44,17 @@ class DeviceController extends Controller {
       });
     }
 
-    if($request->has('status')) {
-      $devices->whereIn('status', $request->input('status'));
+    if($request->has('groupId') && !empty($request->input('groupId'))) {
+      $devices->where('group_id', $request->input('groupId'));
     }
 
-    if($request->has('available')) {
+    if($request->has('search') && !empty($request->input('search'))) {
+      $devices->where('model', 'like', '%' . $request->search . '%')
+        ->orWhere('group_id', 'like', '%' . $request->search . '%')
+        ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+    }
+
+    if($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $devices->doesntHave('group') :
         $devices->has('group');
@@ -66,7 +82,7 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => 'required',
+      'serial_no' => 'required|unique:devices',
       'lat' => 'nullable',
       'lon' => 'nullable'
     ]);
@@ -116,7 +132,7 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => 'required',
+      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)],
       'lat' => 'nullable',
       'lon' => 'nullable'
     ]);
