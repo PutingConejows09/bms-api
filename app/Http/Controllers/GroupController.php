@@ -208,7 +208,7 @@ class GroupController extends Controller {
     ]);
 
     if(!isset($group->groupAdmin) || $group->groupAdmin->id !== $formFields['group_admin']) {
-      User::where('role', 'groupadmin')->where('group_id', $group->id)->update(['role' => 'employee']);
+      User::where('role', 'groupadmin')->where('group_id', $group->id)->update(['group_id' => null]);
       User::where('id', $formFields['group_admin'])->update(['role' => 'groupadmin', 'group_id' => $group->id]);
     }
 
