@@ -33,7 +33,8 @@ class UserController extends Controller {
 
     if($request->has('search') && !empty($request->input('search'))) {
       $query->where(function($q) use ($request) {
-        $q->where('first_name', 'like', '%' . $request->search . '%')
+        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
+          ->orWhere('first_name', 'like', '%' . $request->search . '%')
           ->orWhere('last_name', 'like', '%' . $request->search . '%')
           ->orWhere('email', 'like', '%' . $request->search . '%')
           ->orWhere('phone_number', 'like', '%' . $request->search . '%');
@@ -56,7 +57,7 @@ class UserController extends Controller {
 
     $userList = match($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->where('group_id', $groupId),
+      'groupadmin' => $query->doesntHave('group'),
       default => $user
     };
 
@@ -88,26 +89,30 @@ class UserController extends Controller {
     $fileContents = file($request->file('file')->getPathname());
     $permissionDeniedCount = 0;
     $insertPayload = [];
-    foreach($fileContents as $key => $line) {
-      if($key === 0) {
-        continue;
-      }
+    $errors = [];
+    
+    // Skip header row
+    array_shift($fileContents);
 
+    foreach($fileContents as $key => $line) {
       $row = str_getcsv($line);
+      
       if(count($row) !== 17) {
+        $errors[$key + 1] = ['Invalid number of columns. Expected 17, got ' . count($row)];
         continue;
       }
 
       $role = 'employee';
       if($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
         $permissionDeniedCount++;
+        continue;
       }
-
       if($request->user()->role === 'superadmin') {
         $role = $row[2];
       }
 
-      $insertPayload[] = [
+      // Create data array matching registration format
+      $rowData = [
         'email' => $row[0],
         'password' => $row[1],
         'role' => $role,
@@ -126,31 +131,73 @@ class UserController extends Controller {
         'zip_code' => $row[15],
         'province' => $row[16]
       ];
+
+      // Validate using Laravel's validator
+      $validator = \Validator::make($rowData, [
+        'group_id' => 'nullable',
+        'role' => 'required',
+        'first_name' => 'required',
+        'last_name' => 'required',
+        'middle_name' => 'nullable',
+        'email' => ['email', 'required', Rule::unique('users')->withoutTrashed()],
+        'phone_number' => ['required', Rule::unique('users')->withoutTrashed()],
+        'birth_date' => 'required|date',
+        'gender' => 'required',
+        'emergency_contact_name' => 'required',
+        'emergency_contact_no' => 'required',
+        'address1' => 'required',
+        'address2' => 'nullable',
+        'barangay' => 'required',
+        'municipality' => 'required',
+        'zip_code' => 'required',
+        'province' => 'required',
+        'password' => 'required'
+      ]);
+
+      if($validator->fails()) {
+        $errors[$key + 1] = $validator->errors()->toArray();
+        continue;
+      }
+
+      $insertPayload[] = $rowData;
+    }
+
+    // If there are any validation errors, return them
+    if(!empty($errors)) {
+      return response()->json([
+        'message' => 'Validation errors found in CSV file',
+        'errors' => $errors,
+        'permission_denied_count' => $permissionDeniedCount
+      ], 422);
+    }
+
+    // If no valid rows to insert
+    if(empty($insertPayload)) {
+      return response()->json('No valid users to import.' . 
+        ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''), 
+        422
+      );
     }
 
     try {
       $affected = User::insertOrIgnore($insertPayload);
-    }
-    catch(Exception $e) {
-      return response($e->getMessage(), 400);
-    }
+      
+      $request->user()->activityLogs()->create([
+        'action' => 'ImportUsers',
+        'description' => $affected . ' employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+        'metadata' => [
+          'users' => $insertPayload
+        ]
+      ]);
 
-    $request->user()->activityLogs()->create([
-      'action' => 'ImportUsers',
-      'description' => $affected . 'employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
-      'metadata' => [
-        'users' => $insertPayload
-      ]
-    ]);
-    
-    if($affected === count($insertPayload) && !empty($insertPayload)) {
-      return response()->json('Imported ' . $affected . ' users!' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
-    }
-    else if($affected === 0) {
-      return response()->json('No users imported! Possible duplicates.' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
-    }
-    else {
-      return response()->json('Imported ' . $affected . ' users! Errors on ' . count($insertPayload) - $affected . ' rows! ' . ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''));
+      return response()->json([
+        'message' => 'Imported ' . $affected . ' users!' . 
+          ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
+        'affected' => $affected,
+        'total_rows' => count($insertPayload)
+      ]);
+    } catch(Exception $e) {
+      return response()->json(['message' => $e->getMessage()], 400);
     }
   }
 

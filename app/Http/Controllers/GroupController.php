@@ -184,11 +184,6 @@ class GroupController extends Controller {
       return response()->json($e->getMessage(), 500);
     }
 
-    $request->user()->activityLogs()->create([
-      'action' => 'GroupView',
-      'description' => 'Group ID ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
-    ]);
-
     return response()->json($group);
   }
 
