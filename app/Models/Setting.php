@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasUserTracking;
 use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model {
+  use HasUserTracking;
+
+  protected $with = ['creator', 'updater'];
+
   protected $fillable = [
     'key',
     'value'

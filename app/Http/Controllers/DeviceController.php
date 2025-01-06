@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DeviceController extends Controller {
   public function list(Request $request): JsonResponse {
@@ -24,7 +25,7 @@ class DeviceController extends Controller {
       }
     }
 
-    $devices = Device::withTrashed();
+    $devices = Device::withTrashed()->latest();
 
     if($request->has('status') && !empty($request->input('status'))) {
       if (count($request->input('status')) === 1) {
@@ -108,12 +109,6 @@ class DeviceController extends Controller {
 
     try {
       $device = Device::findOrFail($deviceId);
-
-      $request->user()->activityLogs()->create([
-        'action' => 'DeviceView',
-        'related_id' => $deviceId,
-        'description' => 'Device ' . $deviceId . ' viewed'
-      ]);
     }
     catch(Exception $e) {
       $request->user()->activityLogs()->create([
@@ -132,9 +127,7 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)],
-      'lat' => 'nullable',
-      'lon' => 'nullable'
+      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)]
     ]);
 
     try {

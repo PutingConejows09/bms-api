@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\HasUserTracking;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,11 +33,11 @@ use Illuminate\Support\Carbon;
  * @mixin \Eloquent
  */
 class Group extends Model {
-  use SoftDeletes;
+  use SoftDeletes, HasUserTracking;
 
   protected $guarded = ['id'];
 
-  protected $with = ['groupAdmin'];
+  protected $with = ['groupAdmin', 'creator', 'updater'];
 
   /**
    * Retrieve all devices
