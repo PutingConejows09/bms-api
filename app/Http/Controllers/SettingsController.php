@@ -15,29 +15,26 @@ class SettingsController extends Controller {
       return response('Unauthorized.', 401);
     }
 
-    // Update
-    if($request->has('key') && !empty($request->post('key'))) {
-      $formFields = $request->validate([
-        'value' => 'required'
-      ]);
+    $formFields = $request->validate([
+      'key' => 'required',
+      'value' => 'required|nullable'
+    ]);
 
-      Setting::where('key', $request->post('key'))->update($formFields);
+    $setting = Setting::where('key', $request->post('key'));
 
+    if($setting->count() > 0) {
+      $setting->update($formFields);
       return response()->json([
         'message' => 'Setting ' . $request->post('key') . ' successfully updated.'
       ]);
     }
+    else {
+      Setting::create($formFields);
 
-    $formFields = $request->validate([
-      'key' => ['required', Rule::unique('settings')->ignore($request->post('key'))],
-      'value' => 'required'
-    ]);
-
-    Setting::createOrFail($formFields);
-
-    return response()->json([
-      'message' => 'Settings successfully saved'
-    ]);
+      return response()->json([
+        'message' => 'Setting ' . $request->post('key') . ' successfully created.'
+      ]);
+    }
   }
 
   public function list(Request $request) {
