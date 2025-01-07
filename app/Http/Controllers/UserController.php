@@ -33,22 +33,25 @@ class UserController extends Controller {
 
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
-    if($request->has('search')) {
-      $query->where('first_name', 'like', '%' . $request->search . '%')
-        ->orWhere('last_name', 'like', '%' . $request->search . '%')
-        ->orWhere('email', 'like', '%' . $request->search . '%')
-        ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->where(function($q) use ($request) {
+        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
+          ->orWhere('first_name', 'like', '%' . $request->search . '%')
+          ->orWhere('last_name', 'like', '%' . $request->search . '%')
+          ->orWhere('email', 'like', '%' . $request->search . '%')
+          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      });
     }
 
-    if($request->has('roles')) {
+    if($request->has('roles') && !empty($request->input('roles'))) {
       $query->whereIn('role', $request->input('roles'));
     }
 
-    if($request->has('status')) {
+    if($request->has('status') && !empty($request->input('status'))) {
       $query->whereIn('status', $request->input('status'));
     }
 
-    if($request->has('available')) {
+    if($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $query->doesntHave('group') :
         $query->has('group');
@@ -56,7 +59,7 @@ class UserController extends Controller {
 
     $userList = match($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->where('group_id', $groupId),
+      'groupadmin' => $query->doesntHave('group'),
       default => $user
     };
 
@@ -86,41 +89,118 @@ class UserController extends Controller {
     $request->validate(['file' => ['required', 'mimetypes:text/csv,text/plain,application/csv,text/comma-separated-values,text/anytext,application/octet-stream,application/txt', 'max:12288']]);
 
     $fileContents = file($request->file('file')->getPathname());
+    $permissionDeniedCount = 0;
     $insertPayload = [];
+    $errors = [];
+    
+    // Skip header row
+    array_shift($fileContents);
+
     foreach($fileContents as $key => $line) {
-      if($key === 0) {
+      $row = str_getcsv($line);
+      
+      if(count($row) !== 17) {
+        $errors[$key + 1] = ['Invalid number of columns. Expected 17, got ' . count($row)];
         continue;
       }
 
-      $row = str_getcsv($line);
+      $role = 'employee';
+      if($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
+        $permissionDeniedCount++;
+        continue;
+      }
+      if($request->user()->role === 'superadmin') {
+        $role = $row[2];
+      }
 
-      $insertPayload[] = [
+      // Create data array matching registration format
+      $rowData = [
         'email' => $row[0],
         'password' => $row[1],
-        'role' => $row[2],
+        'role' => $role,
         'first_name' => $row[3],
-        'last_name' => $row[4],
-        'phone_number' => $row[5],
-        'birth_date' => $row[6],
-        'gender' => $row[7],
-        'emergency_contact_name' => $row[8],
-        'emergency_contact_no' => $row[9],
-        'address1' => $row[10],
-        'barangay' => $row[11],
-        'municipality' => $row[12],
-        'zip_code' => $row[13],
-        'province' => $row[14]
+        'middle_name' => $row[4],
+        'last_name' => $row[5],
+        'phone_number' => $row[6],
+        'birth_date' => $row[7],
+        'gender' => $row[8],
+        'emergency_contact_name' => $row[9],
+        'emergency_contact_no' => $row[10],
+        'address1' => $row[11],
+        'address2' => $row[12],
+        'barangay' => $row[13],
+        'municipality' => $row[14],
+        'zip_code' => $row[15],
+        'province' => $row[16]
       ];
+
+      // Validate using Laravel's validator
+      $validator = \Validator::make($rowData, [
+        'group_id' => 'nullable',
+        'role' => 'required',
+        'first_name' => 'required',
+        'last_name' => 'required',
+        'middle_name' => 'nullable',
+        'email' => ['email', 'required', Rule::unique('users')->withoutTrashed()],
+        'phone_number' => ['required', Rule::unique('users')->withoutTrashed()],
+        'birth_date' => 'required|date',
+        'gender' => 'required',
+        'emergency_contact_name' => 'required',
+        'emergency_contact_no' => 'required',
+        'address1' => 'required',
+        'address2' => 'nullable',
+        'barangay' => 'required',
+        'municipality' => 'required',
+        'zip_code' => 'required',
+        'province' => 'required',
+        'password' => 'required'
+      ]);
+
+      if($validator->fails()) {
+        $errors[$key + 1] = $validator->errors()->toArray();
+        continue;
+      }
+
+      $insertPayload[] = $rowData;
+    }
+
+    // If there are any validation errors, return them
+    if(!empty($errors)) {
+      return response()->json([
+        'message' => 'Validation errors found in CSV file',
+        'errors' => $errors,
+        'permission_denied_count' => $permissionDeniedCount
+      ], 422);
+    }
+
+    // If no valid rows to insert
+    if(empty($insertPayload)) {
+      return response()->json('No valid users to import.' . 
+        ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''), 
+        422
+      );
     }
 
     try {
-      User::insertOrIgnore($insertPayload);
-    }
-    catch(Exception $e) {
-      return response($e->getMessage(), 400);
-    }
+      $affected = User::insertOrIgnore($insertPayload);
+      
+      $request->user()->activityLogs()->create([
+        'action' => 'ImportUsers',
+        'description' => $affected . ' employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+        'metadata' => [
+          'users' => $insertPayload
+        ]
+      ]);
 
-    return response()->json('Import successful');
+      return response()->json([
+        'message' => 'Imported ' . $affected . ' users!' . 
+          ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
+        'affected' => $affected,
+        'total_rows' => count($insertPayload)
+      ]);
+    } catch(Exception $e) {
+      return response()->json(['message' => $e->getMessage()], 400);
+    }
   }
 
   /**
@@ -215,6 +295,15 @@ class UserController extends Controller {
 
     $message = implode(' ', $message);
 
+    $request->user()->activityLogs()->create([
+      'action' => 'UserDelete',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' deleted by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users'),
+        'messages' => $message
+      ]
+    ]);
+
     if ($usersAffected === 0) {
       return response()->json('No users to delete. ' . $message);
     }
@@ -244,6 +333,14 @@ class UserController extends Controller {
     if ($usersAffected === 0) {
       return response()->json('No users to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserRestore',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' restored by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users')
+      ]
+    ]);
 
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
   }
@@ -356,7 +453,7 @@ class UserController extends Controller {
   {
     $extraRules = [];
 
-    if ($user->role === 'superadmin') {
+    if($request->user()->role === 'superadmin') {
       $extraRules = ['role' => 'nullable|in:superadmin,groupadmin,employee'];
     }
 
@@ -380,6 +477,15 @@ class UserController extends Controller {
     ]));
 
     $user->update($formFields);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserUpdate',
+      'description' => 'User ' . $user->id . ' updated by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'old' => $user,
+        'details' => $formFields
+      ]
+    ]);
 
     return response()->json([
       'message' => 'User has been successfully updated.'

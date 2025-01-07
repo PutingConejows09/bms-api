@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TimeEntryController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
@@ -25,7 +27,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post("/sync/time_entries", [TimeEntryController::class, 'sync'])->name('time-entries.sync');
   Route::post("/sync/users", [UserController::class, 'sync'])->name('users.sync');
 
-
+  Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
   Route::get('/time-entries', [TimeEntryController::class, 'index'])->name('time-entries.index');
   // TODO: Apply gate / token abilities for superadmin and groupadmin as necessary.
   Route::get('/users', [UserController::class, 'users'])->name('users');
@@ -42,16 +44,20 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/devices/delete', [DeviceController::class, 'deleteDevices'])->name('devices.delete');
   Route::post('/devices/restore', [DeviceController::class, 'restoreDevices'])->name('devices.restore');
   Route::get('/device/{device}', [DeviceController::class, 'show'])->name('devices.show');
-  Route::post('/device/{device}', [DeviceController::class, 'edit'])->name('devices.edit');
+  Route::post('/device/{device}', [DeviceController::class, 'update'])->name('devices.update');
 
   Route::get('/groups', [GroupController::class, 'list'])->name('groups.list');
   Route::post('/groups/create', [GroupController::class, 'create'])->name('groups.create');
   Route::post('/groups/delete', [GroupController::class, 'deleteGroups'])->name('groups.deleteGroups');
   Route::post('/groups/restore', [GroupController::class, 'restoreGroups'])->name('groups.restore');
-  Route::get('/group/{group}', [GroupController::class, 'show'])->name('groups.deleteGroups');
+  Route::get('/group/{group}', [GroupController::class, 'show'])->name('groups.show');
   Route::post('/group/{group}', [GroupController::class, 'update'])->name('groups.update');
   Route::post('/group/{group}/employees/add', [GroupController::class, 'addEmployee'])->name('groups.addEmployee');
   Route::post('/group/{group}/employees/remove', [GroupController::class, 'removeEmployee'])->name('groups.removeEmployee');
+
+  Route::get('/settings', [SettingsController::class, 'list'])->name('settings.list');
+  Route::post('/settings', [SettingsController::class, 'store'])->name('settings.store');
+  Route::get('/settings/{setting}', [SettingsController::class, 'retrieve'])->name('settings.retrieve');
 
   Route::get('/verify-token', function(Request $request) {
     return response()->json(true);

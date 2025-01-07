@@ -31,6 +31,8 @@ return new class extends Migration {
       $table->string('password');
       $table->boolean('is_synced')->default(false);
       $table->string('status')->default('active');
+      $table->string('created_by')->nullable();
+      $table->string('updated_by')->nullable();
       $table->rememberToken();
       $table->timestamps();
     });

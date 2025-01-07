@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,9 +17,13 @@ class GroupController extends Controller {
   /**
    * Returns the list of users in paginated form (20)
    */
-  public function list(Request $request): JsonResponse {
+  public function list(Request $request): JsonResponse|RedirectResponse {
     $user = $request->user();
     $role = $user->role;
+
+    if($role === 'groupadmin') {
+      return redirect()->route('groups.show', $request->user()->group_id);
+    }
 
     if($role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
@@ -32,10 +37,23 @@ class GroupController extends Controller {
       }
     }
 
-    $query = Group::withCount('devices')->with('groupAdmin');
-    if($request->has('status')) {
-      $query = $query->whereIn('status', $request->input('status'));
+    $query = Group::withTrashed();
+
+    if($request->has('status') && !empty($request->input('status'))) {
+      if(count($request->input('status')) === 1) {
+        $query = match($request->input('status')[0]) {
+          'active' => Group::withoutTrashed(),
+          'inactive' => Group::onlyTrashed(),
+          default => Group::withTrashed()
+        };
+      }
     }
+
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->where('name', 'like', '%' . $request->search . '%');
+    }
+
+    $query = $query->withCount('devices')->with('groupAdmin');
 
     $groupList = $query->paginate($limit);
 
@@ -75,6 +93,13 @@ class GroupController extends Controller {
       return response()->json(['errors' => [$e->getMessage()]], 400);
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupCreate',
+      'description' => 'Group created by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'details' => $formFields
+      ]
+    ]);
     return response()->json('Group has been successfully created');
   }
 
@@ -103,6 +128,14 @@ class GroupController extends Controller {
       return response()->json('No groups to delete');
     }
 
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupDelete',
+      'description' => 'Group deleted by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'groups' => $request->input('groups')
+      ]
+    ]);
+
     return response()->json(($groupsAffected > 1 ? 'Groups' : 'Group') . ' has been successfully deleted');
   }
 
@@ -128,6 +161,14 @@ class GroupController extends Controller {
     if ($groupsAffected === 0) {
       return response()->json('No groups to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupRestore',
+      'description' => 'Groups restored by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'groups' => $request->input('groups')
+      ]
+    ]);
 
     return response()->json(($groupsAffected > 1 ? 'Groups' : 'Group') . ' has been successfully restored');
   }
@@ -162,11 +203,18 @@ class GroupController extends Controller {
     ]);
 
     if(!isset($group->groupAdmin) || $group->groupAdmin->id !== $formFields['group_admin']) {
-      User::where('role', 'groupadmin')->where('group_id', $group->id)->update(['role' => 'employee']);
+      User::where('role', 'groupadmin')->where('group_id', $group->id)->update(['group_id' => null]);
       User::where('id', $formFields['group_admin'])->update(['role' => 'groupadmin', 'group_id' => $group->id]);
     }
 
     $group->update($formFields);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupUpdate',
+      'description' => 'Group ID ' . $group->id . ' updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'details' => $formFields
+      ]
+    ]);
 
     return response()->json([
       'message' => 'Group has been successfully updated.'
@@ -179,6 +227,10 @@ class GroupController extends Controller {
     ]);
 
     Employee::whereIn('id', $request->post('employees'))->where('group_id', $groupId)->update(['group_id' => null]);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupRemoveEmployee',
+      'description' => 'Employees ' . implode(', ', $request->post('employees')) . ' removed from group ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
+    ]);
 
     return response()->json('Employees has been successfully removed');
   }
@@ -189,6 +241,10 @@ class GroupController extends Controller {
     ]);
 
     Employee::whereIn('id', $request->post('employees'))->update(['group_id' => $groupId]);
+    $request->user()->activityLogs()->create([
+      'action' => 'GroupAddEmployee',
+      'description' => 'Employees ' . implode(', ', $request->post('employees')) . ' added to group ' . $groupId . ' by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')'
+    ]);
 
     return response()->json('Employees has been successfully added');
   }

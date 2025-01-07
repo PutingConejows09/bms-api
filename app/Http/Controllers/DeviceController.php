@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Models\User;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DeviceController extends Controller {
   public function list(Request $request): JsonResponse {
@@ -22,15 +25,37 @@ class DeviceController extends Controller {
       }
     }
 
-    $devices = Device::withTrashed();
+    $devices = Device::withTrashed()->latest();
+
+    if($request->has('status') && !empty($request->input('status'))) {
+      if (count($request->input('status')) === 1) {
+        $devices = match ($request->input('status')[0]) {
+          'active' => Device::withoutTrashed(),
+          'inactive' => Device::onlyTrashed(),
+          default => Device::withTrashed()
+        };
+      }
+    }
 
     if($request->has('search')) {
+      $devices->where(function($q) use ($request) {
+        $q->where('model', 'like', '%' . $request->search . '%')
+          ->orWhere('group_id', 'like', '%' . $request->search . '%')
+          ->orWhere('serial_no', 'like', '%' . $request->search . '%');
+      });
+    }
+
+    if($request->has('groupId') && !empty($request->input('groupId'))) {
+      $devices->where('group_id', $request->input('groupId'));
+    }
+
+    if($request->has('search') && !empty($request->input('search'))) {
       $devices->where('model', 'like', '%' . $request->search . '%')
         ->orWhere('group_id', 'like', '%' . $request->search . '%')
         ->orWhere('serial_no', 'like', '%' . $request->search . '%');
     }
 
-    if($request->has('available')) {
+    if($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $devices->doesntHave('group') :
         $devices->has('group');
@@ -58,15 +83,71 @@ class DeviceController extends Controller {
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => 'required',
+      'serial_no' => 'required|unique:devices',
       'lat' => 'nullable',
       'lon' => 'nullable'
     ]);
 
-    Device::create($formFields);
+    $device = Device::create($formFields);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceCreate',
+      'related_id' => $device->id,
+      'description' => 'Device successfully created with id of ' . $device->id
+    ]);
 
     return response()->json('Device successfully created');
   }
+
+  /**
+   * Show a device
+   */
+  public function show(Request $request, string $deviceId): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized', 401);
+    }
+
+    try {
+      $device = Device::findOrFail($deviceId);
+    }
+    catch(Exception $e) {
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceNotFound',
+        'related_id' => $deviceId,
+        'description' => 'Device ' . $deviceId . ' was not found'
+      ]);
+
+      return response()->json('No device found with id: ' . $deviceId, 404);
+    }
+
+    return response()->json($device);
+  }
+
+  public function update(Request $request, string $deviceId): JsonResponse {
+    $formFields = $request->validate([
+      'group_id' => 'nullable|exists:groups,id',
+      'model' => 'required',
+      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)]
+    ]);
+
+    try {
+      $device = Device::where('id', $deviceId)->get()->first();
+      $device->update($formFields);
+
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceNotFound',
+        'related_id' => $deviceId,
+        'description' => 'Device ' . $deviceId . ' was not found',
+        'metadata' => $formFields
+      ]);
+    }
+    catch(Exception $e) {
+      return response()->json('No device found with id: ' . $deviceId, 404);
+    }
+
+    return response()->json('Device successfully updated');
+  }
+
 
   /**
    * Delete Devices
@@ -75,6 +156,14 @@ class DeviceController extends Controller {
     $request->validate(['devices' => 'array|required']);
 
     if($request->user()->role !== 'superadmin') {
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceDeleteUnauthorized',
+        'description' => 'Attempted to delete devices, but was unauthorized.',
+        'metadata' => [
+          'devices' => $request->input('devices')
+        ]
+      ]);
+
       return response()->json('Unauthorized.', 401);
     }
 
@@ -85,6 +174,14 @@ class DeviceController extends Controller {
     if($devicesAffected === 0) {
       return response()->json('No devices to delete');
     }
+
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceDelete',
+      'description' => 'Deleted ' . $devicesAffected . ' ' . ($devicesAffected > 1 ? 'Devices' : 'Device'),
+      'metadata' => [
+        'devices' => $request->input('devices')
+      ]
+    ]);
 
     return response()->json(($devicesAffected > 1 ? 'Devices' : 'Device') . ' has been successfully deleted');
   }
@@ -112,6 +209,13 @@ class DeviceController extends Controller {
     }
 
     $devices->update(['status' => 'active']);
+    $request->user()->activityLogs()->create([
+      'action' => 'DeviceRestore',
+      'description' => 'Restored ' . $devicesAffected . ' ' . ($devicesAffected > 1 ? 'Devices' : 'Device'),
+      'metadata' => [
+        'devices' => $request->input('devices')
+      ]
+    ]);
     return response()->json(($devicesAffected > 1 ? 'Devices' : 'Device') . ' has been successfully restored');
   }
 }

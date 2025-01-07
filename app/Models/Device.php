@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\HasUserTracking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * 
+ *
  *
  * @property-read \App\Models\Group|null $group
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Device newModelQuery()
@@ -19,9 +20,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @mixin \Eloquent
  */
 class Device extends Model {
-  use SoftDeletes;
+  use SoftDeletes, HasUserTracking;
 
   protected $guarded = ['id'];
+
+  protected $with = ['creator', 'updater'];
+
+  protected function casts(): array
+  {
+    return [
+      'lat' => 'float',
+      'lon' => 'float'
+    ];
+  }
 
   public function group(): BelongsTo {
     return $this->belongsTo(Group::class);
