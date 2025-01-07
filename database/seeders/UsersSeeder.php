@@ -47,6 +47,24 @@ class UsersSeeder extends Seeder
       'zip_code' => 2103
     ]);
 
+    User::create([
+      'email' => 'superadmin@bms.com',
+      'password' => 'superadmin',
+      'role' => 'superadmin',
+      'first_name' => 'Sample',
+      'last_name' => 'User',
+      'phone_number' => '639814730002',
+      'birth_date' => '2024-12-11',
+      'gender' => 'Male',
+      'emergency_contact_name' => 'Test',
+      'emergency_contact_no' => '639814730002',
+      'address1' => 'Unknown St',
+      'barangay' => 'Ibayo',
+      'municipality' => 'Balanga',
+      'province' => 'Bataan',
+      'zip_code' => 2103
+    ]);
+
 
     User::factory(100)->create();
   }

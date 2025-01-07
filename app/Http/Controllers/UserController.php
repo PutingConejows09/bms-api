@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Biometric;
 use App\Models\Employee;
 use App\Models\User;
 use Carbon\Carbon;
@@ -9,6 +10,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
@@ -244,6 +246,107 @@ class UserController extends Controller {
     }
 
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
+  }
+
+  public function sync(Request $request): JsonResponse{
+    
+    // Log::info($request->all());
+
+    $user = $request->user();
+    $role = $user->role;
+
+    if(!in_array($role, ['groupadmin', 'superadmin'])) {
+      Log::info("Unauthorized access to sync users.");
+      return response()->json([
+        'message' => 'Unauthorized'
+      ], 401);
+    }
+
+    $validated = $request->validate([
+      'users' => 'required|array',
+      'users.*.group_id' => 'required',
+      'users.*.role' => 'required',
+      'users.*.first_name' => 'required',
+      'users.*.last_name' => 'required',
+      'users.*.middle_name' => 'nullable',
+      'users.*.email' => ['email', 'required'],
+      'users.*.phone_number' => ['required'],
+      'users.*.birth_date' => 'required|date',
+      'users.*.gender' => 'required',
+      'users.*.emergency_contact_name' => 'required',
+      'users.*.emergency_contact_no' => 'required',
+      'users.*.address1' => 'required',
+      'users.*.address2' => 'nullable',
+      'users.*.barangay' => 'required',
+      'users.*.municipality' => 'required',
+      'users.*.zip_code' => 'required',
+      'users.*.province' => 'required',
+      'users.*.biometrics' => 'array',
+    ]);
+
+
+    Log::info("Syncing users, count: " . count($validated['users']));
+
+    try{
+      foreach($validated['users'] as $user) {
+        // check if email exists in the database
+        $userExists = User::where('email', $user['email'])->first();
+        if($userExists) {
+          $userExists->update(array_merge($user,[
+            'is_synced' => 1
+          ]));
+        } else {
+          $newUser = new User();
+          $newUser->create(array_merge($user, [
+            'password' => bcrypt('the greatest password ever of bms'),
+            'is_synced' => 1
+          ]));
+          $userExists = $newUser;
+        }
+
+        $biometrics = collect($user['biometrics']);
+        $userBiometrics = $userExists->biometrics;
+
+        // Delete biometrics that are not present in the new biometrics collection
+        $userBiometrics->whereNotIn('type', $biometrics->pluck('type'))->each(function($biometric) {
+            if($biometric->type === 'fingerprint') {
+              $biometric->fingerprints()->delete();
+            }
+            $biometric->delete();
+        });
+
+        $biometrics->where('is_synced', 0)->each(function($biometric) use ($userExists, $userBiometrics) {
+            $biometric['is_synced'] = 1;
+            $biometric['user_id'] = $userExists->id;
+
+            $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
+            if ($existingBiometric) {
+                // Update existing biometric
+                $existingBiometric->update($biometric);
+            } else {
+                // Create new biometric
+                $existingBiometric = $userExists->biometrics()->create($biometric);
+            }
+            
+            if($existingBiometric->type === 'fingerprint') {
+              $existingBiometric->fingerprints()->delete();
+              foreach($biometric['fingerprints'] as $fingerprint) {
+                $existingBiometric->fingerprints()->create($fingerprint);
+              }
+            }
+
+        });
+      }
+    }catch(Exception $e) {
+      Log::error("Error syncing users: " . $e->getMessage());
+      return response()->json([
+        'message' => $e->getMessage()
+      ], 400);
+    }
+    Log::info("Syncing users done.");
+
+    return response()->json('Users have been successfully synced.');
+
   }
 
   /**

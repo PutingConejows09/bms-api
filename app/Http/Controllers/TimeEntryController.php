@@ -6,6 +6,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Log;
 
 class TimeEntryController extends Controller {
   public function index(Request $request): JsonResponse
@@ -43,5 +44,41 @@ class TimeEntryController extends Controller {
         'total' => $timeEntries->total(),
       ]
     ]);
+  }
+
+  public function sync(Request $request): JsonResponse
+  {
+    
+    $user = $request->user();
+    $role = $user->role;
+
+    if(!in_array($role, ['groupadmin', 'superadmin'])) {
+      return response()->json([
+        'message' => 'Unauthorized'
+      ], 401);
+    }
+
+    $validated = $request->validate([
+      'time_entries' => 'required|array',
+    ]);
+
+
+    $timeEntries = $validated['time_entries'];
+
+
+    Log::info("Syncing time entries, count: " . count($timeEntries));
+    foreach ($timeEntries as $timeEntry) {
+      TimeEntry::create([
+        'user_id' => $timeEntry['user_id'],
+        'type' => $timeEntry['type'],
+        'datetime' => $timeEntry['datetime'],
+        'metadata' =>$timeEntry['metadata'] === 'null' ? null : $timeEntry['metadata'],
+        'is_synced' => true,
+      ]);
+    }
+
+    Log::info('Time entries synced');
+
+    return response()->json('Synced');
   }
 }

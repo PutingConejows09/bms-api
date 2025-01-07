@@ -100,6 +100,10 @@ class User extends Authenticatable {
     'remember_token',
   ];
 
+  public function biometrics() {
+    return $this->hasMany(Biometric::class);
+  }
+
   /**
    * Get the attributes that should be cast.
    *

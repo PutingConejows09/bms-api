@@ -22,6 +22,10 @@ Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->na
 Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
+  Route::post("/sync/time_entries", [TimeEntryController::class, 'sync'])->name('time-entries.sync');
+  Route::post("/sync/users", [UserController::class, 'sync'])->name('users.sync');
+
+
   Route::get('/time-entries', [TimeEntryController::class, 'index'])->name('time-entries.index');
   // TODO: Apply gate / token abilities for superadmin and groupadmin as necessary.
   Route::get('/users', [UserController::class, 'users'])->name('users');
