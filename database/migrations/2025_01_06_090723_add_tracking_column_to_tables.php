@@ -13,10 +13,17 @@ return new class extends Migration {
     $tables = ['devices', 'users', 'groups', 'settings'];
 
     foreach($tables as $table) {
-      Schema::table($table, function (Blueprint $table) {
-        $table->foreignId('created_by')->nullable()->constrained('users');
-        $table->foreignId('updated_by')->nullable()->constrained('users');
-      });
+      if(!Schema::hasColumn($table, 'created_by')) {
+        Schema::table($table, function (Blueprint $table) {
+          $table->foreignId('created_by')->nullable()->constrained('users');
+        });
+      }
+
+      if(!Schema::hasColumn($table, 'updated_by')) {
+        Schema::table($table, function (Blueprint $table) {
+          $table->foreignId('updated_by')->nullable()->constrained('users');
+        });
+      }
     }
   }
 
