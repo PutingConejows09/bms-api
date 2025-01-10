@@ -26,12 +26,17 @@ class TimeEntryController extends Controller {
       }
     }
 
-    $timeEntries = match('groupadmin') {
+    $timeEntries = match($role) {
+      'superadmin' => TimeEntry::paginate($limit),
       'groupadmin' => TimeEntry::with('employee')->whereHas('employee', function($query) use ($user) {
         return $query->where('group_id', $user->group_id);
       })->paginate($limit),
-      default => TimeEntry::paginate($limit)
+      default => 'unauthorized'
     };
+
+    if($timeEntries === 'unauthorized') {
+      return response()->json('Unauthorized', 401);
+    }
 
     return response()->json([
       'content' => $timeEntries->items(),
@@ -48,7 +53,6 @@ class TimeEntryController extends Controller {
 
   public function sync(Request $request): JsonResponse
   {
-    
     $user = $request->user();
     $role = $user->role;
 

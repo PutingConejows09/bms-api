@@ -92,13 +92,13 @@ class UserController extends Controller {
     $permissionDeniedCount = 0;
     $insertPayload = [];
     $errors = [];
-    
+
     // Skip header row
     array_shift($fileContents);
 
     foreach($fileContents as $key => $line) {
       $row = str_getcsv($line);
-      
+
       if(count($row) !== 17) {
         $errors[$key + 1] = ['Invalid number of columns. Expected 17, got ' . count($row)];
         continue;
@@ -175,15 +175,15 @@ class UserController extends Controller {
 
     // If no valid rows to insert
     if(empty($insertPayload)) {
-      return response()->json('No valid users to import.' . 
-        ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''), 
+      return response()->json('No valid users to import.' .
+        ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
         422
       );
     }
 
     try {
       $affected = User::insertOrIgnore($insertPayload);
-      
+
       $request->user()->activityLogs()->create([
         'action' => 'ImportUsers',
         'description' => $affected . ' employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
@@ -193,7 +193,7 @@ class UserController extends Controller {
       ]);
 
       return response()->json([
-        'message' => 'Imported ' . $affected . ' users!' . 
+        'message' => 'Imported ' . $affected . ' users!' .
           ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
         'affected' => $affected,
         'total_rows' => count($insertPayload)
@@ -346,9 +346,6 @@ class UserController extends Controller {
   }
 
   public function sync(Request $request): JsonResponse{
-    
-    // Log::info($request->all());
-
     $user = $request->user();
     $role = $user->role;
 
@@ -424,7 +421,7 @@ class UserController extends Controller {
                 // Create new biometric
                 $existingBiometric = $userExists->biometrics()->create($biometric);
             }
-            
+
             if($existingBiometric->type === 'fingerprint') {
               $existingBiometric->fingerprints()->delete();
               foreach($biometric['fingerprints'] as $fingerprint) {
