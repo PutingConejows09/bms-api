@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/user/{user}', [UserController::class, 'update'])->name('user.update');
 
   Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+  Route::post('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+  Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
 
   Route::get('/devices', [DeviceController::class, 'list'])->name('devices.list');
   Route::post('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
