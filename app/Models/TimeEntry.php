@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TimeEntry extends Model {
   use HasFactory;
 
+  protected $with = ['employee'];
   protected $guarded = ['id'];
 
   protected function casts(): array {
@@ -46,6 +47,6 @@ class TimeEntry extends Model {
   }
 
   public function employee(): BelongsTo {
-    return $this->belongsTo(User::class, 'user_id');
+    return $this->belongsTo(User::class, 'user_id')->select('id', 'group_id', 'first_name', 'last_name', 'middle_name', 'email');
   }
 }
