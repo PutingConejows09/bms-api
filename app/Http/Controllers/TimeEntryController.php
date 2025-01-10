@@ -6,6 +6,8 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Log;
 
 class TimeEntryController extends Controller {
@@ -26,20 +28,35 @@ class TimeEntryController extends Controller {
       }
     }
 
-    $timeEntries = match($role) {
-      'superadmin' => TimeEntry::paginate($limit),
-      'groupadmin' => TimeEntry::with('employee')->whereHas('employee', function($query) use ($user) {
-        return $query->where('group_id', $user->group_id);
-      })->paginate($limit),
-      default => 'unauthorized'
-    };
+    $query = TimeEntry::query();
 
-    if($timeEntries === 'unauthorized') {
-      return response()->json('Unauthorized', 401);
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->whereHas('employee', function($q) use ($request) {
+        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
+          ->orWhere('first_name', 'like', '%' . $request->search . '%')
+          ->orWhere('last_name', 'like', '%' . $request->search . '%')
+          ->orWhere('email', 'like', '%' . $request->search . '%')
+          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      });
     }
 
+    if($request->has('date_start') && !empty($request->input('date_start'))) {
+      $query->where('datetime', '>=', Carbon::parse($request->date_start));
+    }
+
+    if($request->has('date_end') && !empty($request->input('date_end'))) {
+      $query->where('datetime', '<=', Carbon::parse($request->date_end)->endOfDay());
+    }
+
+    $timeEntries = match($role) {
+      'superadmin' => $query->paginate($limit),
+      'groupadmin' => $query->whereHas('employee', function($query) use ($user) {
+        return $query->where('group_id', $user->group_id);
+      })->paginate($limit)
+    };
+
     return response()->json([
-      'content' => $timeEntries->items(),
+      'content' => $request->has('grouped') && $request->get('grouped') ? collect($timeEntries->items())->groupBy('user_id') : $timeEntries->items(),
       'meta' => [
         'current_page' => $timeEntries->currentPage(),
         'last_page' => $timeEntries->lastPage(),

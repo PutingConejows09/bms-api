@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\GroupController;
@@ -38,6 +39,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
   Route::get('/user/{user}', [UserController::class, 'show'])->name('user.show');
   Route::post('/user/{user}', [UserController::class, 'update'])->name('user.update');
+
+  Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+  Route::post('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+  Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
 
   Route::get('/devices', [DeviceController::class, 'list'])->name('devices.list');
   Route::post('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
