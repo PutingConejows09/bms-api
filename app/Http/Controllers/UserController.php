@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\UserResource;
 use App\Models\Biometric;
 use App\Models\Employee;
 use App\Models\User;
@@ -14,27 +15,29 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
-class UserController extends Controller {
+class UserController extends Controller
+{
   /**
    * Returns the list of users in paginated form (20)
    */
-  public function users(Request $request): JsonResponse {
+  public function users(Request $request): JsonResponse
+  {
     $user = $request->user();
     $role = $user->role;
     $groupId = $user->group_id ?? null;
 
     $limit = 20;
-    if($request->has('limit')) {
+    if ($request->has('limit')) {
       $limit = (int) $request->input('limit');
-      if($limit > 100) {
+      if ($limit > 100) {
         $limit = 100;
       }
     }
 
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
-    if($request->has('search') && !empty($request->input('search'))) {
-      $query->where(function($q) use ($request) {
+    if ($request->has('search') && !empty($request->input('search'))) {
+      $query->where(function ($q) use ($request) {
         $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
           ->orWhere('first_name', 'like', '%' . $request->search . '%')
           ->orWhere('last_name', 'like', '%' . $request->search . '%')
@@ -43,21 +46,21 @@ class UserController extends Controller {
       });
     }
 
-    if($request->has('roles') && !empty($request->input('roles'))) {
+    if ($request->has('roles') && !empty($request->input('roles'))) {
       $query->whereIn('role', $request->input('roles'));
     }
 
-    if($request->has('status') && !empty($request->input('status'))) {
+    if ($request->has('status') && !empty($request->input('status'))) {
       $query->whereIn('status', $request->input('status'));
     }
 
-    if($request->has('available') && !empty($request->input('available'))) {
+    if ($request->has('available') && !empty($request->input('available'))) {
       $request->get('available') ?
         $query->doesntHave('group') :
         $query->has('group');
     }
 
-    $userList = match($role) {
+    $userList = match ($role) {
       'superadmin' => $query,
       'groupadmin' => $query->doesntHave('group'),
       default => $user
@@ -78,11 +81,21 @@ class UserController extends Controller {
     ]);
   }
 
+
+  public function syncLogin()
+  {
+    // return all superadmin and groupadmin users
+    $users = User::with('biometrics.fingerprints')->where('role', 'superadmin')->orWhere('role', 'groupadmin')->get();
+
+    return response()->json(UserResource::collection($users));
+  }
+
   /**
    * Import users
    */
-  public function import(Request $request) {
-    if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+  public function import(Request $request)
+  {
+    if (!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
       return response()->json('Unauthorized', 401);
     }
 
@@ -96,20 +109,20 @@ class UserController extends Controller {
     // Skip header row
     array_shift($fileContents);
 
-    foreach($fileContents as $key => $line) {
+    foreach ($fileContents as $key => $line) {
       $row = str_getcsv($line);
 
-      if(count($row) !== 17) {
+      if (count($row) !== 17) {
         $errors[$key + 1] = ['Invalid number of columns. Expected 17, got ' . count($row)];
         continue;
       }
 
       $role = 'employee';
-      if($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
+      if ($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
         $permissionDeniedCount++;
         continue;
       }
-      if($request->user()->role === 'superadmin') {
+      if ($request->user()->role === 'superadmin') {
         $role = $row[2];
       }
 
@@ -156,7 +169,7 @@ class UserController extends Controller {
         'password' => 'required'
       ]);
 
-      if($validator->fails()) {
+      if ($validator->fails()) {
         $errors[$key + 1] = $validator->errors()->toArray();
         continue;
       }
@@ -165,7 +178,7 @@ class UserController extends Controller {
     }
 
     // If there are any validation errors, return them
-    if(!empty($errors)) {
+    if (!empty($errors)) {
       return response()->json([
         'message' => 'Validation errors found in CSV file',
         'errors' => $errors,
@@ -174,9 +187,10 @@ class UserController extends Controller {
     }
 
     // If no valid rows to insert
-    if(empty($insertPayload)) {
-      return response()->json('No valid users to import.' .
-        ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
+    if (empty($insertPayload)) {
+      return response()->json(
+        'No valid users to import.' .
+          ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
         422
       );
     }
@@ -198,7 +212,7 @@ class UserController extends Controller {
         'affected' => $affected,
         'total_rows' => count($insertPayload)
       ]);
-    } catch(Exception $e) {
+    } catch (Exception $e) {
       return response()->json(['message' => $e->getMessage()], 400);
     }
   }
@@ -206,8 +220,9 @@ class UserController extends Controller {
   /**
    * Returns the users count per role
    */
-  public function usersCount(Request $request): JsonResponse {
-    if($request->user()->role !== 'superadmin') {
+  public function usersCount(Request $request): JsonResponse
+  {
+    if ($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized', 401);
     }
 
@@ -215,14 +230,14 @@ class UserController extends Controller {
       ->select('status', DB::raw('COUNT(*) as count'))
       ->whereNot('id', $request->user()->id);
 
-    $statusCounts = match($request->get('page')) {
+    $statusCounts = match ($request->get('page')) {
       'employee' => $statusCounts->where('role', 'employee'),
       default => $statusCounts->whereNot('role', 'employee')
     };
 
     $statusCounts = $statusCounts->groupBy('status')->get();
     $response = [];
-    foreach($statusCounts as $statusCount) {
+    foreach ($statusCounts as $statusCount) {
       $response[$statusCount->status] = $statusCount->count;
     }
 
@@ -232,14 +247,16 @@ class UserController extends Controller {
   /**
    * Returns the current user object.
    */
-  public function profile(Request $request): JsonResponse {
+  public function profile(Request $request): JsonResponse
+  {
     return response()->json($request->user());
   }
 
   /**
    * Shows a specific user given a user id
    */
-  public function show(string $userId): JsonResponse {
+  public function show(string $userId): JsonResponse
+  {
     try {
       $user = User::where('id', $userId)->get()->first();
       if ($user->exists) {
@@ -257,8 +274,7 @@ class UserController extends Controller {
 
         return response()->json($user);
       }
-    }
-    catch(Exception $e) {
+    } catch (Exception $e) {
       return response()->json(['errors' => 'User not found.'], 404);
     }
 
@@ -285,11 +301,11 @@ class UserController extends Controller {
     ]);
 
     $message = [];
-    if($superDuperAdminInDelete) {
+    if ($superDuperAdminInDelete) {
       $message[] = 'User ID 1 is immune to deletion.';
     }
 
-    if(count($groupAdminsWithGroup) > 0) {
+    if (count($groupAdminsWithGroup) > 0) {
       $message[] = 'Group admins with groups CANNOT be deleted, found ' . count($groupAdminsWithGroup);
     }
 
@@ -297,7 +313,7 @@ class UserController extends Controller {
 
     $request->user()->activityLogs()->create([
       'action' => 'UserDelete',
-      'description' => 'Users ' . implode(', ', $request->get('users')) . ' deleted by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' deleted by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
       'metadata' => [
         'users' => $request->get('users'),
         'messages' => $message
@@ -326,7 +342,7 @@ class UserController extends Controller {
     $usersAffected = $users->count();
     $users->update(['status' => 'active']);
 
-    if(!$users->restore()) {
+    if (!$users->restore()) {
       return response()->json('An unknown error has occurred while trying to restore users. Please try again.');
     }
 
@@ -336,7 +352,7 @@ class UserController extends Controller {
 
     $request->user()->activityLogs()->create([
       'action' => 'UserRestore',
-      'description' => 'Users ' . implode(', ', $request->get('users')) . ' restored by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' restored by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
       'metadata' => [
         'users' => $request->get('users')
       ]
@@ -345,11 +361,15 @@ class UserController extends Controller {
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
   }
 
-  public function sync(Request $request): JsonResponse{
+  public function sync(Request $request): JsonResponse
+  {
+
+    // Log::info($request->all());
+
     $user = $request->user();
     $role = $user->role;
 
-    if(!in_array($role, ['groupadmin', 'superadmin'])) {
+    if (!in_array($role, ['groupadmin', 'superadmin'])) {
       Log::info("Unauthorized access to sync users.");
       return response()->json([
         'message' => 'Unauthorized'
@@ -376,18 +396,22 @@ class UserController extends Controller {
       'users.*.zip_code' => 'required',
       'users.*.province' => 'required',
       'users.*.biometrics' => 'array',
+      'users.*.deleted_at' => 'nullable',
+      'users.*.deleted_by' => 'nullable'
     ]);
 
 
     Log::info("Syncing users, count: " . count($validated['users']));
 
-    try{
-      foreach($validated['users'] as $user) {
+    DB::beginTransaction();
+
+    try {
+      foreach ($validated['users'] as $user) {
         // check if email exists in the database
         $userExists = User::where('email', $user['email'])->first();
-        if($userExists) {
-          $userExists->update(array_merge($user,[
-            'is_synced' => 1
+        if ($userExists) {
+          $userExists->update(array_merge($user, [
+            'is_synced' => 1,
           ]));
         } else {
           $newUser = new User();
@@ -398,40 +422,46 @@ class UserController extends Controller {
           $userExists = $newUser;
         }
 
+        if($user['deleted_at']) {
+          $deletedByUser = User::where('email', $user['deleted_by'])->first();
+          DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
+        }
+
         $biometrics = collect($user['biometrics']);
         $userBiometrics = $userExists->biometrics;
 
         // Delete biometrics that are not present in the new biometrics collection
-        $userBiometrics->whereNotIn('type', $biometrics->pluck('type'))->each(function($biometric) {
-            if($biometric->type === 'fingerprint') {
-              $biometric->fingerprints()->delete();
-            }
-            $biometric->delete();
+        $userBiometrics->whereNotIn('type', $biometrics->pluck('type'))->each(function ($biometric) {
+          if ($biometric->type === 'fingerprint') {
+            $biometric->fingerprints()->delete();
+          }
+          $biometric->delete();
         });
 
-        $biometrics->where('is_synced', 0)->each(function($biometric) use ($userExists, $userBiometrics) {
-            $biometric['is_synced'] = 1;
-            $biometric['user_id'] = $userExists->id;
+        $biometrics->where('is_synced', 0)->each(function ($biometric) use ($userExists, $userBiometrics) {
+          $biometric['is_synced'] = 1;
+          $biometric['user_id'] = $userExists->id;
 
-            $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
-            if ($existingBiometric) {
-                // Update existing biometric
-                $existingBiometric->update($biometric);
-            } else {
-                // Create new biometric
-                $existingBiometric = $userExists->biometrics()->create($biometric);
+          $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
+          if ($existingBiometric) {
+            // Update existing biometric
+            $existingBiometric->update($biometric);
+          } else {
+            // Create new biometric
+            $existingBiometric = $userExists->biometrics()->create($biometric);
+          }
+
+          if ($existingBiometric->type === 'fingerprint') {
+            $existingBiometric->fingerprints()->delete();
+            foreach ($biometric['fingerprints'] as $fingerprint) {
+              $existingBiometric->fingerprints()->create($fingerprint);
             }
-
-            if($existingBiometric->type === 'fingerprint') {
-              $existingBiometric->fingerprints()->delete();
-              foreach($biometric['fingerprints'] as $fingerprint) {
-                $existingBiometric->fingerprints()->create($fingerprint);
-              }
-            }
-
+          }
         });
       }
-    }catch(Exception $e) {
+      DB::commit();
+    } catch (Exception $e) {
+      DB::rollBack();
       Log::error("Error syncing users: " . $e->getMessage());
       return response()->json([
         'message' => $e->getMessage()
@@ -440,7 +470,6 @@ class UserController extends Controller {
     Log::info("Syncing users done.");
 
     return response()->json('Users have been successfully synced.');
-
   }
 
   /**
@@ -450,7 +479,7 @@ class UserController extends Controller {
   {
     $extraRules = [];
 
-    if($request->user()->role === 'superadmin') {
+    if ($request->user()->role === 'superadmin') {
       $extraRules = ['role' => 'nullable|in:superadmin,groupadmin,employee'];
     }
 
@@ -477,7 +506,7 @@ class UserController extends Controller {
 
     $request->user()->activityLogs()->create([
       'action' => 'UserUpdate',
-      'description' => 'User ' . $user->id . ' updated by '. $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'description' => 'User ' . $user->id . ' updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
       'metadata' => [
         'old' => $user,
         'details' => $formFields

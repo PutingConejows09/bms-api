@@ -22,10 +22,14 @@ Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgot-password');
 Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->name('password.reset');
 
+Route::get('/sync/users/login', [UserController::class, 'syncLogin'])->name('users.syncLogin');
+Route::get('/sync/groups', [GroupController::class, 'sync'])->name('groups.sync');
+
 Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
   Route::post("/sync/time_entries", [TimeEntryController::class, 'sync'])->name('time-entries.sync');
+
   Route::post("/sync/users", [UserController::class, 'sync'])->name('users.sync');
 
   Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
@@ -46,9 +50,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
   Route::get('/devices', [DeviceController::class, 'list'])->name('devices.list');
   Route::post('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
+  Route::post('/sync/devices', [DeviceController::class, 'sync'])->name('devices.sync');
   Route::post('/devices/delete', [DeviceController::class, 'deleteDevices'])->name('devices.delete');
   Route::post('/devices/restore', [DeviceController::class, 'restoreDevices'])->name('devices.restore');
   Route::get('/device/{device}', [DeviceController::class, 'show'])->name('devices.show');
+  Route::get('/device/{device}/serial', [DeviceController::class, 'showBySerial'])->name('devices.showBySerial');
   Route::post('/device/{device}', [DeviceController::class, 'update'])->name('devices.update');
 
   Route::get('/groups', [GroupController::class, 'list'])->name('groups.list');
