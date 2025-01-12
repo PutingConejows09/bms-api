@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder {
     $this->call([
       UsersSeeder::class,
       TimeEntriesSeeder::class,
+      GroupSeeder::class,
     ]);
   }
 }

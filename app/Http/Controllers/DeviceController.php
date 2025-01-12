@@ -10,8 +10,33 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Log;
 
 class DeviceController extends Controller {
+
+
+  public function sync(Request $request) {
+
+    Log::info($request->all());
+
+    $validated = $request->validate([
+      'lat' => 'required',
+      'lon' => 'required',
+      'model' => 'required',
+      'serial_no' => 'required',
+    ]);
+
+    $device = Device::where('serial_no', $validated['serial_no'])->first();
+
+    if(!$device) {
+      $device = Device::create($validated);
+    }else{
+      $device->update($validated);
+    }
+
+    return response()->json($device);
+  }
+  
   public function list(Request $request): JsonResponse {
     if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
@@ -118,6 +143,27 @@ class DeviceController extends Controller {
       ]);
 
       return response()->json('No device found with id: ' . $deviceId, 404);
+    }
+
+    return response()->json($device);
+  }
+
+  public function showBySerial(Request $request, string $serialNo): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized', 401);
+    }
+
+    try {
+      $device = Device::where('serial_no', $serialNo)->firstOrFail();
+    }
+    catch(Exception $e) {
+      $request->user()->activityLogs()->create([
+        'action' => 'DeviceNotFound',
+        'related_id' => null,
+        'description' => 'Device ' . $serialNo . ' was not found'
+      ]);
+
+      return response()->json('No device found with id: ' . $serialNo, 404);
     }
 
     return response()->json($device);

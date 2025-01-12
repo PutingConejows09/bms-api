@@ -11,9 +11,18 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class GroupController extends Controller {
+
+  public function sync()
+  {
+    $data = DB::table('groups')->get();
+    return response()->json($data);
+  }
+
+
   /**
    * Returns the list of users in paginated form (20)
    */
