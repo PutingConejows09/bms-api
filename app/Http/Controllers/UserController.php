@@ -472,6 +472,20 @@ class UserController extends Controller
     return response()->json('Users have been successfully synced.');
   }
 
+  public function updatePassword(Request $request, User $user): JsonResponse
+  {
+    $formFields = $request->validate([
+      'new_password' => 'required|min:8',
+      'password' => ['confirmed', 'current_password', 'required_with:new_password']
+    ]);
+
+    $user->update($formFields);
+
+    return response()->json([
+      'message' => 'User password has been updated.'
+    ]);
+  }
+
   /**
    * Updates a particular user.
    */
