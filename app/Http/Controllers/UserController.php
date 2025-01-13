@@ -113,7 +113,7 @@ class UserController extends Controller
       $row = str_getcsv($line);
 
       if (count($row) !== 17) {
-        $errors[$key + 1] = ['Invalid number of columns. Expected 17, got ' . count($row)];
+        $errors[$key + 1] = ['Invalid number of columns. Expected 16, got ' . count($row)];
         continue;
       }
 
@@ -130,32 +130,30 @@ class UserController extends Controller
       $rowData = [
         'email' => $row[0],
         'password' => $row[1],
-        'role' => $role,
-        'first_name' => $row[3],
-        'middle_name' => $row[4],
-        'last_name' => $row[5],
-        'phone_number' => $row[6],
-        'birth_date' => $row[7],
-        'gender' => $row[8],
-        'emergency_contact_name' => $row[9],
-        'emergency_contact_no' => $row[10],
-        'address1' => $row[11],
-        'address2' => $row[12],
-        'barangay' => $row[13],
-        'municipality' => $row[14],
-        'zip_code' => $row[15],
-        'province' => $row[16]
+        'first_name' => $row[2],
+        'middle_name' => $row[3],
+        'last_name' => $row[4],
+        'phone_number' => $row[5],
+        'birth_date' => $row[6],
+        'gender' => $row[7],
+        'emergency_contact_name' => $row[8],
+        'emergency_contact_no' => $row[9],
+        'address1' => $row[10],
+        'address2' => $row[11],
+        'barangay' => $row[12],
+        'municipality' => $row[13],
+        'zip_code' => $row[14],
+        'province' => $row[15]
       ];
 
       // Validate using Laravel's validator
       $validator = \Validator::make($rowData, [
         'group_id' => 'nullable',
-        'role' => 'required',
         'first_name' => 'required',
         'last_name' => 'required',
         'middle_name' => 'nullable',
         'email' => ['email', 'required', Rule::unique('users')->withoutTrashed()],
-        'phone_number' => ['required', Rule::unique('users')->withoutTrashed()],
+        'phone_number' => ['required', 'numeric', Rule::unique('users')->withoutTrashed()],
         'birth_date' => 'required|date',
         'gender' => 'required',
         'emergency_contact_name' => 'required',
@@ -174,6 +172,7 @@ class UserController extends Controller
         continue;
       }
 
+      $rowData['phone_number'] = '63' . $rowData['phone_number'];
       $insertPayload[] = $rowData;
     }
 
