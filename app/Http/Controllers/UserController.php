@@ -85,7 +85,7 @@ class UserController extends Controller
   public function syncLogin()
   {
     // return all superadmin and groupadmin users
-    $users = User::with('biometrics.fingerprints')->where('role', 'superadmin')->orWhere('role', 'groupadmin')->get();
+    $users = User::with('biometrics.fingerprints')->get();
 
     return response()->json(UserResource::collection($users));
   }
