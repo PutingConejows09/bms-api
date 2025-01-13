@@ -117,15 +117,6 @@ class UserController extends Controller
         continue;
       }
 
-      $role = 'employee';
-      if ($request->user()->role === 'groupadmin' && $row[2] !== 'employee') {
-        $permissionDeniedCount++;
-        continue;
-      }
-      if ($request->user()->role === 'superadmin') {
-        $role = $row[2];
-      }
-
       // Create data array matching registration format
       $rowData = [
         'email' => $row[0],
@@ -145,6 +136,11 @@ class UserController extends Controller
         'zip_code' => $row[14],
         'province' => $row[15]
       ];
+
+      // Skip if this is the test.
+      if($rowData[0] === 'sample@bms.test' && $key === 1) {
+        continue;
+      }
 
       // Validate using Laravel's validator
       $validator = \Validator::make($rowData, [
@@ -173,6 +169,7 @@ class UserController extends Controller
       }
 
       $rowData['phone_number'] = '63' . $rowData['phone_number'];
+      $rowData['role'] = 'employee';
       $insertPayload[] = $rowData;
     }
 
@@ -411,12 +408,14 @@ class UserController extends Controller
         if ($userExists) {
           $userExists->update(array_merge($user, [
             'is_synced' => 1,
+            'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
         } else {
           $newUser = new User();
           $newUser->create(array_merge($user, [
             'password' => bcrypt('the greatest password ever of bms'),
-            'is_synced' => 1
+            'is_synced' => 1,
+            'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
           $userExists = $newUser;
         }
