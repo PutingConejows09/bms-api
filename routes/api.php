@@ -43,6 +43,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
   Route::get('/user/{user}', [UserController::class, 'show'])->name('user.show');
   Route::post('/user/{user}', [UserController::class, 'update'])->name('user.update');
+  Route::post('/user/{user}/updatePassword', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
   Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
   Route::post('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
