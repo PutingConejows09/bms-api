@@ -54,7 +54,7 @@ class UserController extends Controller
       $query->whereIn('status', $request->input('status'));
     }
 
-    if ($request->has('available') && !empty($request->input('available'))) {
+    if ($request->has('available') && $request->input('available') !== '') {
       $request->get('available') ?
         $query->doesntHave('group') :
         $query->has('group');
@@ -216,9 +216,8 @@ class UserController extends Controller
   /**
    * Returns the users count per role
    */
-  public function usersCount(Request $request): JsonResponse
-  {
-    if ($request->user()->role !== 'superadmin') {
+  public function usersCount(Request $request): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized', 401);
     }
 
@@ -226,14 +225,38 @@ class UserController extends Controller
       ->select('status', DB::raw('COUNT(*) as count'))
       ->whereNot('id', $request->user()->id);
 
-    $statusCounts = match ($request->get('page')) {
+    if($request->has('search') && !empty($request->input('search'))) {
+      $statusCounts->where(function($q) use ($request) {
+        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
+          ->orWhere('first_name', 'like', '%' . $request->search . '%')
+          ->orWhere('last_name', 'like', '%' . $request->search . '%')
+          ->orWhere('email', 'like', '%' . $request->search . '%')
+          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      });
+    }
+
+    if($request->has('roles') && !empty($request->input('roles'))) {
+      $statusCounts->whereIn('role', $request->input('roles'));
+    }
+
+    if($request->has('status') && !empty($request->input('status'))) {
+      $statusCounts->whereIn('status', $request->input('status'));
+    }
+
+    if($request->has('available') && $request->get('available') !== '') {
+      $request->get('available') ?
+        $statusCounts->whereNull('group_id') :
+        $statusCounts->whereNotNull('group_id');
+    }
+
+    $statusCounts = match($request->get('page')) {
       'employee' => $statusCounts->where('role', 'employee'),
       default => $statusCounts->whereNot('role', 'employee')
     };
 
     $statusCounts = $statusCounts->groupBy('status')->get();
     $response = [];
-    foreach ($statusCounts as $statusCount) {
+    foreach($statusCounts as $statusCount) {
       $response[$statusCount->status] = $statusCount->count;
     }
 
