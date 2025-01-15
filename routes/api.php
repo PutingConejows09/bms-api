@@ -24,6 +24,14 @@ Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->na
 
 Route::get('/sync/users/login', [UserController::class, 'syncLogin'])->name('users.syncLogin');
 Route::get('/sync/groups', [GroupController::class, 'sync'])->name('groups.sync');
+Route::get('/sync/time-entries/{groupId}', [TimeEntryController::class, 'syncData'])->name('time-entries.syncData');
+
+Route::get('/migrate', function() {
+  Artisan::call('migrate:fresh --seed');
+  return response()->json([
+    'status' => 'ok'
+  ]);
+});
 
 Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');

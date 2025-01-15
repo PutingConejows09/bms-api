@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder {
   public function run(): void {
     $this->call([
       UsersSeeder::class,
-      TimeEntriesSeeder::class,
+      // TimeEntriesSeeder::class,
       GroupSeeder::class,
     ]);
   }

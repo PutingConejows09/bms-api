@@ -11,6 +11,24 @@ use Illuminate\Support\Facades\DB;
 use Log;
 
 class TimeEntryController extends Controller {
+
+
+  public function syncData(Request $request, $groupId): JsonResponse{
+
+     // Check if the Authorization header contains the bearer token with value 123456
+     $authorizationHeader = $request->header('Authorization');
+     if ($authorizationHeader !== 'Bearer client-123456') {
+         return response()->json(['message' => 'Unauthorized'], 401);
+     }
+
+
+    $data = TimeEntry::whereHas('employee', function($query) use ($groupId) {
+      return $query->where('group_id', $groupId);
+    })->get();
+
+    return response()->json($data);
+  }
+
   public function index(Request $request): JsonResponse
   {
     $user = $request->user();

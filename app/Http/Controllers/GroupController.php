@@ -16,8 +16,16 @@ use Illuminate\Validation\Rule;
 
 class GroupController extends Controller {
 
-  public function sync()
+  public function sync(Request $request)
   {
+
+     // Check if the Authorization header contains the bearer token with value 123456
+     $authorizationHeader = $request->header('Authorization');
+     if ($authorizationHeader !== 'Bearer client-123456') {
+         return response()->json(['message' => 'Unauthorized'], 401);
+     }
+
+
     $data = DB::table('groups')->get();
     return response()->json($data);
   }

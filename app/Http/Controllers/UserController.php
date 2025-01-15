@@ -82,8 +82,16 @@ class UserController extends Controller
   }
 
 
-  public function syncLogin()
+  public function syncLogin(Request $request)
   {
+
+     // Check if the Authorization header contains the bearer token with value 123456
+     $authorizationHeader = $request->header('Authorization');
+     if ($authorizationHeader !== 'Bearer client-123456') {
+         return response()->json(['message' => 'Unauthorized'], 401);
+     }
+
+
     // return all superadmin and groupadmin users
     $users = User::with('biometrics.fingerprints')->get();
 
