@@ -93,7 +93,7 @@ class UserController extends Controller
 
 
     // return all superadmin and groupadmin users
-    $users = User::with('biometrics.fingerprints')->get();
+    $users = User::with('biometrics.fingerprints')->where('status', 'active')->get();
 
     return response()->json(UserResource::collection($users));
   }
@@ -423,7 +423,9 @@ class UserController extends Controller
       'users.*.zip_code' => 'required',
       'users.*.province' => 'required',
       'users.*.biometrics' => 'array',
-      'users.*.deleted_at' => 'nullable',
+      'users.*.biometrics' => 'array',
+      // 'users.*.deleted_at' => 'nullable',
+      'users.*.status' => 'required',
       'users.*.deleted_by' => 'nullable'
     ]);
 
@@ -451,10 +453,10 @@ class UserController extends Controller
           $userExists = $newUser;
         }
 
-        if($user['deleted_at']) {
+        /* if($user['deleted_at']) {
           $deletedByUser = User::where('email', $user['deleted_by'])->first();
           DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
-        }
+        } */
 
         $biometrics = collect($user['biometrics']);
         $userBiometrics = $userExists->biometrics;
