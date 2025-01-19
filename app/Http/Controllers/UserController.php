@@ -150,6 +150,8 @@ class UserController extends Controller
         continue;
       }
 
+      $rowData['phone_number'] = '63' . $rowData['phone_number'];
+
       // Validate using Laravel's validator
       $validator = \Validator::make($rowData, [
         'group_id' => 'nullable',
@@ -176,7 +178,6 @@ class UserController extends Controller
         continue;
       }
 
-      $rowData['phone_number'] = '63' . $rowData['phone_number'];
       $rowData['role'] = 'employee';
       $insertPayload[] = $rowData;
     }
