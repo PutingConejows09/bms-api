@@ -17,7 +17,8 @@ class SettingsController extends Controller {
 
     $formFields = $request->validate([
       'key' => 'required',
-      'value' => 'required|nullable'
+      'value' => 'required|nullable',
+      'fields' => 'nullable'
     ]);
 
     $setting = Setting::where('key', $request->post('key'));
@@ -45,6 +46,10 @@ class SettingsController extends Controller {
     if($request->has('key') && !empty($request->get('key'))) {
       try {
         $setting = Setting::where('key', $request->get('key'))->get()->first();
+
+        if($request->has('fields') && $request->get('fields') === '1') {
+          return response()->json($setting);
+        }
 
         return response()->json($setting->value);
       }
