@@ -13,7 +13,7 @@ return new class extends Migration {
   {
     Schema::create('announcements', function (Blueprint $table) {
       $table->id();
-      $table->foreignIdFor(User::class)->constrained()->cascadeOnDelete();
+      $table->foreignIdFor(User::class)->nullable()->constrained()->cascadeOnDelete();
       $table->string('title');
       $table->string('message');
       $table->dateTime('expiration');
