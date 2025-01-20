@@ -3,34 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\Models\Announcement;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Log;
 
-class AnnouncementController extends Controller
-{
-
-  public function sync(Request $request)
-  {
+class AnnouncementController extends Controller {
+    public function sync(Request $request) {
       $user = $request->user();
       $role = $user->role;
-  
+
       Log::info("User: " . $user);
-  
+
       if (!in_array($role, ['groupadmin', 'superadmin'])) {
           Log::info("Unauthorized access to sync users.");
           return response()->json([
               'message' => 'Unauthorized'
           ], 401);
       }
-  
+
       $announcements = Announcement::whereHas('user', function ($query) use ($role, $user) {
           if ($role === 'groupadmin') {
               $query->where('group_id', $user->group_id);
           }
       })->where('expiration', '>=', Carbon::now())->with('user:id,email')->get();
-  
+
       $announcementsWithUserEmail = $announcements->map(function ($announcement) {
           return [
               'id' => $announcement->id,
@@ -41,19 +39,54 @@ class AnnouncementController extends Controller
               'email' => $announcement->user->email,
           ];
       });
-  
+
       return response()->json($announcementsWithUserEmail);
-  }
+    }
 
-  public function index() {
-    $announcements = Announcement::where('user_id', auth()->user()->id)->where('expiration', '>=', Carbon::now());
+    public function index(Request $request) {
+      if($request->has('general') && $request->get('general') === '1') {
+        if($request->get('general') === '1') {
+          $announcements = Announcement::whereNull('user_id');
+        }
+        else {
+          $announcements = Announcement::where('user_id', auth()->user()->id);
+        }
+      }
+      else {
+        $announcements = Announcement::where(function (Builder $query) {
+          $query->where('user_id', auth()->user()->id)
+            ->orWhereNull('user_id');
+        });
+      }
 
-    return response()->json($announcements->get());
-  }
+      $limit = 20;
+      if ($request->has('limit')) {
+        $limit = (int) $request->input('limit');
+        if ($limit > 100) {
+          $limit = 100;
+        }
+      }
+
+      $output = $announcements->where('expiration', '>=', Carbon::now())->paginate($limit);
+
+      return response()->json([
+        'content' => $output->items(),
+        'meta' => [
+          'current_page' => $output->currentPage(),
+          'last_page' => $output->lastPage(),
+          'per_page' => $output->perPage(),
+          'from' => $output->firstItem(),
+          'to' => $output->lastItem(),
+          'total' => $output->total(),
+        ]
+      ]);
+
+      return response()->json($output);
+    }
 
   public function store(Request $request) {
     $formFields = $request->validate([
-      'user_id' => ['required', 'exists:users,id'],
+      'user_id' => ['exists:users,id', 'nullable'],
       'title' => 'required',
       'message' => 'required',
       'expiration' => 'required',

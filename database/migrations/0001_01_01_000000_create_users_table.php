@@ -11,7 +11,7 @@ return new class extends Migration {
   public function up(): void {
     Schema::create('users', function (Blueprint $table) {
       $table->id();
-      $table->bigInteger('group_id')->nullable();
+      $table->foreignId('group_id');
       $table->string('role');
       $table->string('first_name');
       $table->string('last_name');
@@ -58,6 +58,7 @@ return new class extends Migration {
    */
   public function down(): void
   {
+    Schema::dropIfExists('groups');
     Schema::dropIfExists('users');
     Schema::dropIfExists('password_reset_tokens');
     Schema::dropIfExists('sessions');
