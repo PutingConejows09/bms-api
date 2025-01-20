@@ -93,7 +93,7 @@ class UserController extends Controller
 
 
     // return all superadmin and groupadmin users
-    $users = User::with('biometrics.fingerprints')->where('status', 'active')->get();
+    $users = User::with('biometrics.fingerprints')->where('status', 'active')->latest()->get();
 
     return response()->json(UserResource::collection($users));
   }
@@ -444,6 +444,7 @@ class UserController extends Controller
         if ($userExists) {
           $userExists->update(array_merge($user, [
             'is_synced' => 1,
+            'role' => $userExists->role,
             'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
         } else {
@@ -453,7 +454,7 @@ class UserController extends Controller
             'is_synced' => 1,
             'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
-        
+
           Log::info("New user created: " . $userExists->id);
         }
 
