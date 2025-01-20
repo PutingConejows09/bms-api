@@ -44,7 +44,7 @@ class AnnouncementController extends Controller {
     }
 
     public function index(Request $request) {
-      if($request->has('general') && $request->get('general') === '1') {
+      if($request->has('general') && $request->get('general') !== '') {
         if($request->get('general') === '1') {
           $announcements = Announcement::whereNull('user_id');
         }
