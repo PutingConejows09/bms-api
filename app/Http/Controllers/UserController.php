@@ -391,7 +391,7 @@ class UserController extends Controller
   public function sync(Request $request): JsonResponse
   {
 
-    // Log::info($request->all());
+    Log::info($request->all());
 
     $user = $request->user();
     $role = $user->role;
@@ -438,6 +438,8 @@ class UserController extends Controller
       foreach ($validated['users'] as $user) {
         // check if email exists in the database
         $userExists = User::where('email', $user['email'])->first();
+
+
         if ($userExists) {
           $userExists->update(array_merge($user, [
             'is_synced' => 1,
@@ -445,12 +447,13 @@ class UserController extends Controller
           ]));
         } else {
           $newUser = new User();
-          $newUser->create(array_merge($user, [
+          $userExists = $newUser->create(array_merge($user, [
             'password' => bcrypt('the greatest password ever of bms'),
             'is_synced' => 1,
             'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
-          $userExists = $newUser;
+        
+          Log::info("New user created: " . $userExists->id);
         }
 
         /* if($user['deleted_at']) {
@@ -472,6 +475,7 @@ class UserController extends Controller
         $biometrics->where('is_synced', 0)->each(function ($biometric) use ($userExists, $userBiometrics) {
           $biometric['is_synced'] = 1;
           $biometric['user_id'] = $userExists->id;
+          Log::info("User Id: "  . $userExists->id);
 
           $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
           if ($existingBiometric) {

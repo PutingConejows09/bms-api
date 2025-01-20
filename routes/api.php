@@ -53,6 +53,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/user/{user}', [UserController::class, 'update'])->name('user.update');
   Route::post('/user/{user}/updatePassword', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
+  Route::get('/sync/announcements', [AnnouncementController::class, 'sync'])->name('announcements.sync');
   Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
   Route::post('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
   Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
