@@ -93,7 +93,7 @@ class UserController extends Controller
 
 
     // return all superadmin and groupadmin users
-    $users = User::with('biometrics.fingerprints')->where('status', 'active')->get();
+    $users = User::with('biometrics.fingerprints')->where('status', 'active')->latest()->get();
 
     return response()->json(UserResource::collection($users));
   }
