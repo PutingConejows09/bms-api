@@ -57,7 +57,25 @@ class UsersSeeder extends Seeder
       'birth_date' => '2024-12-11',
       'gender' => 'Male',
       'emergency_contact_name' => 'Test',
-      'emergency_contact_no' => '639814730002',
+      'emergency_contact_no' => '+639814730002',
+      'address1' => 'Unknown St',
+      'barangay' => 'Ibayo',
+      'municipality' => 'Balanga',
+      'province' => 'Bataan',
+      'zip_code' => 2103
+    ]);
+
+    User::create([
+      'email' => 'groupadmin@bms.com',
+      'password' => 'groupadmin',
+      'role' => 'groupadmin',
+      'first_name' => 'groupadmin',
+      'last_name' => 'User',
+      'phone_number' => '639814730001',
+      'birth_date' => '2024-12-11',
+      'gender' => 'Male',
+      'emergency_contact_name' => 'Test',
+      'emergency_contact_no' => '+639814730001',
       'address1' => 'Unknown St',
       'barangay' => 'Ibayo',
       'municipality' => 'Balanga',

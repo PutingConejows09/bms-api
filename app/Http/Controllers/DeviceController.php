@@ -24,6 +24,7 @@ class DeviceController extends Controller {
       'lon' => 'required',
       'model' => 'required',
       'serial_no' => 'required',
+      'group_id' => 'nullable'
     ]);
 
     $device = Device::where('serial_no', $validated['serial_no'])->first();
