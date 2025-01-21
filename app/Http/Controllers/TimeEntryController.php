@@ -106,9 +106,12 @@ class TimeEntryController extends Controller {
 
 
     Log::info("Syncing time entries, count: " . count($timeEntries));
+
+    $users = User::whereIn('email', collect($timeEntries)->pluck('email'))->get();
+
     foreach ($timeEntries as $timeEntry) {
       TimeEntry::create([
-        'user_id' => $timeEntry['user_id'],
+        'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
         'type' => $timeEntry['type'],
         'datetime' => $timeEntry['datetime'],
         'metadata' =>$timeEntry['metadata'] === 'null' ? null : $timeEntry['metadata'],
