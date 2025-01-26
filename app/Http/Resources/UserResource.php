@@ -19,6 +19,8 @@ class UserResource extends JsonResource
             [
                'password' => $this->password,
                'biometrics' => BiometricResource::collection($this->whenLoaded('biometrics')),
+               'created_at' => $this->created_at->format('Y-m-d H:i:s'),
+                'updated_at' => $this->updated_at->format('Y-m-d H:i:s'),
             ]
         );
     }
