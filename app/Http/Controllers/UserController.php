@@ -104,16 +104,21 @@ class UserController extends Controller
     $fileContents = file($request->file('file')->getPathname());
     $permissionDeniedCount = 0;
     $insertPayload = [];
-    $errors = [];
+    $consolidatedErrors = [];
 
     // Skip header row
     array_shift($fileContents);
 
     foreach ($fileContents as $key => $line) {
       $row = str_getcsv($line);
+      $rowNumber = $key + 1;
 
       if (count($row) !== 16) {
-        $errors[$key + 1] = ['Invalid number of columns. Expected 16, got ' . count($row)];
+        $message = 'Invalid number of columns. Expected 16, got ' . count($row);
+        if (!isset($consolidatedErrors[$message])) {
+          $consolidatedErrors[$message] = [];
+        }
+        $consolidatedErrors[$message][] = $rowNumber;
         continue;
       }
 
@@ -166,7 +171,16 @@ class UserController extends Controller
       ]);
 
       if ($validator->fails()) {
-        $errors[$key + 1] = $validator->errors()->toArray();
+        $validationErrors = $validator->errors()->toArray();
+        foreach ($validationErrors as $field => $messages) {
+          foreach ($messages as $message) {
+            $errorKey = $field . ': ' . $message;
+            if (!isset($consolidatedErrors[$errorKey])) {
+              $consolidatedErrors[$errorKey] = [];
+            }
+            $consolidatedErrors[$errorKey][] = $rowNumber;
+          }
+        }
         continue;
       }
 
@@ -175,10 +189,18 @@ class UserController extends Controller
     }
 
     // If there are any validation errors, return them
-    if (!empty($errors)) {
+    if (!empty($consolidatedErrors)) {
+      $formattedErrors = [];
+      foreach ($consolidatedErrors as $message => $rows) {
+        $formattedErrors[] = [
+          'message' => $message,
+          'rows' => $rows
+        ];
+      }
+
       return response()->json([
         'message' => 'Validation errors found in CSV file',
-        'errors' => $errors,
+        'errors' => $formattedErrors,
         'permission_denied_count' => $permissionDeniedCount
       ], 422);
     }
