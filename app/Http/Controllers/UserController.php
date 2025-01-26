@@ -497,8 +497,8 @@ class UserController extends Controller
   public function updatePassword(Request $request, User $user): JsonResponse
   {
     $formFields = $request->validate([
-      'new_password' => 'required|min:8',
-      'password' => ['confirmed', 'current_password', 'required_with:new_password']
+      'new_password' => 'required|min:8|confirmed',
+      'password' => ['current_password', 'required_with:new_password']
     ]);
 
     $user->update($formFields);
