@@ -112,7 +112,7 @@ class UserController extends Controller
     foreach ($fileContents as $key => $line) {
       $row = str_getcsv($line);
 
-      if (count($row) !== 17) {
+      if (count($row) !== 16) {
         $errors[$key + 1] = ['Invalid number of columns. Expected 16, got ' . count($row)];
         continue;
       }
