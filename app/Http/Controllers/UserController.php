@@ -198,6 +198,7 @@ class UserController extends Controller
       $rowData['phone_number'] = '+' . $rowData['phone_number'];
       $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
       $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
+      $rowData['created_by'] = $request->user()->id;
       $insertPayload[] = $rowData;
     }
 
