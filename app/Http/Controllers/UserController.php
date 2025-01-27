@@ -151,7 +151,7 @@ class UserController extends Controller
       ];
 
       // Skip if this is the test.
-      if($row[0] === 'sample@bms.test' && $key === 1) {
+      if($row[0] === 'sample@bms.com' && $key === 1) {
         continue;
       }
 
