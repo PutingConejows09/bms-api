@@ -24,7 +24,7 @@ class Device extends Model {
 
   protected $guarded = ['id'];
 
-  protected $with = ['creator', 'updater'];
+  protected $with = ['group', 'creator', 'updater'];
 
   protected function casts(): array
   {
