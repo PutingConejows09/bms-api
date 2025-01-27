@@ -46,12 +46,7 @@ class SettingsController extends Controller {
     if($request->has('key') && !empty($request->get('key'))) {
       try {
         $setting = Setting::where('key', $request->get('key'))->get()->first();
-
-        if($request->has('fields') && $request->get('fields') === '1') {
-          return response()->json($setting);
-        }
-
-        return response()->json($setting->value);
+        return response()->json($setting);
       }
       catch(Exception $e) {
         return response()->json('Setting with key ' . $request->get('key') . ' not found!', 404);
