@@ -12,7 +12,8 @@ class Setting extends Model {
 
   protected $fillable = [
     'key',
-    'value'
+    'value',
+    'fields'
   ];
 
   protected function casts(): array
