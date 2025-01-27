@@ -134,6 +134,11 @@ class UserController extends Controller
         continue;
       }
 
+      // Skip if this is the test.
+      if($row[0] === 'sample@bms.com') {
+        continue;
+      }
+
       // Create data array matching registration format
       $rowData = [
         'email' => $row[0],
@@ -154,11 +159,6 @@ class UserController extends Controller
         'province' => $row[15]
       ];
 
-      // Skip if this is the test.
-      if($row[0] === 'sample@bms.com') {
-        continue;
-      }
-
       // Validate using Laravel's validator
       $validator = \Validator::make($rowData, [
         'group_id' => 'nullable',
@@ -166,11 +166,11 @@ class UserController extends Controller
         'last_name' => 'required',
         'middle_name' => 'nullable',
         'email' => ['email', 'required', Rule::unique('users')],
-        'phone_number' => ['required', 'numeric', Rule::unique('users')],
+        'phone_number' => ['required', 'numeric', 'digits_between:8,12', 'different:emergency_contact_no', Rule::unique('users')],
         'birth_date' => 'required|date',
         'gender' => 'required',
         'emergency_contact_name' => 'required',
-        'emergency_contact_no' => 'required',
+        'emergency_contact_no' => ['required', 'numeric', 'digits_between:8,12', 'different:phone_number'],
         'address1' => 'required',
         'address2' => 'nullable',
         'barangay' => 'required',
