@@ -67,8 +67,8 @@ class TimeEntryController extends Controller {
     }
 
     $timeEntries = match($role) {
-      'superadmin' => $query->paginate($limit),
-      'groupadmin' => $query->whereHas('employee', function($query) use ($user) {
+      'superadmin' => $query->latest()->paginate($limit),
+      'groupadmin' => $query->latest()->whereHas('employee', function($query) use ($user) {
         return $query->where('group_id', $user->group_id);
       })->paginate($limit)
     };
