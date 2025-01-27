@@ -376,7 +376,7 @@ class UserController extends Controller
     ]);
 
     if ($usersAffected === 0) {
-      return response()->json(['errors' => 'No users to delete. ' . $message]);
+      return response()->json(['errors' => 'No users to delete. ' . $message], 422);
     }
 
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully deleted. ' . $message);
