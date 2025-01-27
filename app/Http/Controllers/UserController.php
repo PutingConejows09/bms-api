@@ -121,6 +121,10 @@ class UserController extends Controller
       $row = str_getcsv($line);
       $rowNumber = $key + 1;
 
+      if(empty(array_filter($row))) {
+        continue;
+      }
+
       if (count($row) !== 16) {
         $message = 'Invalid number of columns. Expected 16, got ' . count($row);
         if (!isset($consolidatedErrors[$message])) {
