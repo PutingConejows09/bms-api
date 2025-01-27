@@ -146,11 +146,11 @@ class UserController extends Controller
         'first_name' => $row[2],
         'middle_name' => $row[3],
         'last_name' => $row[4],
-        'phone_number' => $row[5],
+        'phone_number' => '63' . $row[5],
         'birth_date' => $row[6],
         'gender' => $row[7],
         'emergency_contact_name' => $row[8],
-        'emergency_contact_no' => $row[9],
+        'emergency_contact_no' => '63' . $row[9],
         'address1' => $row[10],
         'address2' => $row[11],
         'barangay' => $row[12],
@@ -166,11 +166,11 @@ class UserController extends Controller
         'last_name' => 'required',
         'middle_name' => 'nullable',
         'email' => ['email', 'required', Rule::unique('users')],
-        'phone_number' => ['required', 'numeric', 'digits_between:8,12', 'different:emergency_contact_no', Rule::unique('users')],
+        'phone_number' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:emergency_contact_no', Rule::unique('users')],
         'birth_date' => 'required|date',
         'gender' => 'required',
         'emergency_contact_name' => 'required',
-        'emergency_contact_no' => ['required', 'numeric', 'digits_between:8,12', 'different:phone_number'],
+        'emergency_contact_no' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:phone_number'],
         'address1' => 'required',
         'address2' => 'nullable',
         'barangay' => 'required',
@@ -195,6 +195,9 @@ class UserController extends Controller
       }
 
       $rowData['role'] = 'employee';
+      $rowData['phone_number'] = '+' . $rowData['phone_number'];
+      $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
+      $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
       $insertPayload[] = $rowData;
     }
 
