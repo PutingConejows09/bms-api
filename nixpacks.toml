@@ -129,11 +129,6 @@ http {
         listen [::]:${PORT};
         server_name localhost;
 
-        # Force HTTPS
-        if ($http_x_forwarded_proto = "http") {
-            return 301 https://$host$request_uri;
-        }
-
         $if(NIXPACKS_PHP_ROOT_DIR) (
             root ${NIXPACKS_PHP_ROOT_DIR};
         ) else (
@@ -141,7 +136,6 @@ http {
         )
 
         add_header X-Content-Type-Options "nosniff";
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         client_max_body_size 35M;
 
@@ -149,16 +143,14 @@ http {
 
         charset utf-8;
 
-        $if(IS_LARAVEL) (
+        $if(NIXPACKS_PHP_FALLBACK_PATH) (
             location / {
-                try_files $uri $uri/ /index.php?$query_string;
+                try_files $uri $uri/ ${NIXPACKS_PHP_FALLBACK_PATH}?$query_string;
             }
         ) else (
-            $if(NIXPACKS_PHP_FALLBACK_PATH) (
-                location / {
-                    try_files $uri $uri/ ${NIXPACKS_PHP_FALLBACK_PATH}?$query_string;
-                }
-            ) else ()
+          location / {
+                try_files $uri $uri/ /index.php?$query_string;
+           }
         )
 
         location = /favicon.ico { access_log off; log_not_found off; }
@@ -170,9 +162,7 @@ http {
 
         location ~ \.php$ {
             fastcgi_pass 127.0.0.1:9000;
-            fastcgi_buffer_size 8k;
             fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
-            fastcgi_param HTTPS on;
             include $!{nginx}/conf/fastcgi_params;
             include $!{nginx}/conf/fastcgi.conf;
 
