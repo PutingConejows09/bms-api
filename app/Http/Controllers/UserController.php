@@ -47,23 +47,28 @@ class UserController extends Controller
       });
     }
 
-    if ($request->has('roles') && !empty($request->input('roles'))) {
-      $query->whereIn('role', $request->input('roles'));
-    }
+    if ($request->user()->role === 'superadmin') {
+      if ($request->has('roles') && !empty($request->input('roles'))) {
+        $query->whereIn('role', $request->input('roles'));
+      }
 
-    if ($request->has('status') && !empty($request->input('status'))) {
-      $query->whereIn('status', $request->input('status'));
-    }
+      if ($request->has('status') && !empty($request->input('status'))) {
+        $query->whereIn('status', $request->input('status'));
+      }
 
-    if ($request->has('available') && $request->input('available') !== '') {
-      $request->get('available') ?
-        $query->doesntHave('group') :
-        $query->has('group');
+      if ($request->has('available') && $request->input('available') !== '') {
+        $request->get('available') ?
+          $query->doesntHave('group') :
+          $query->has('group');
+      }
     }
 
     $userList = match ($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->doesntHave('group'),
+      'groupadmin' => $query->where(function (Builder $query) use ($groupId) {
+        $query->doesntHave('group')
+          ->orWhere('group_id', $groupId);
+      }),
       default => $user
     };
 
@@ -299,7 +304,7 @@ class UserController extends Controller
     else {
       $statusCounts = $statusCounts->where(function (Builder $query) use ($request) {
         $query->where('group_id', $request->user()->group_id)
-          ->orWhere('group_id');
+          ->orWhereNull('group_id');
       });
     }
 
