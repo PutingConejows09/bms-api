@@ -136,7 +136,7 @@ class GroupController extends Controller {
     foreach($groups as $group) {
       Device::whereIn('id', $group->devices->pluck('id')->toArray())->update(['group_id' => null]);
       Employee::whereIn('id', $group->employees->pluck('id')->toArray())->update(['group_id' => null]);
-      User::where('id', $group->groupAdmin->id)->update(['group_id' => null]);
+      User::where('id', $group?->groupAdmin?->id)->update(['group_id' => null]);
       $group->update(['deleted_at' => Carbon::now()]);
       $groupsAffected++;
     }
