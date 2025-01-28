@@ -51,24 +51,23 @@ class UserController extends Controller
       if ($request->has('roles') && !empty($request->input('roles'))) {
         $query->whereIn('role', $request->input('roles'));
       }
+    }
 
-      if ($request->has('status') && !empty($request->input('status'))) {
-        $query->whereIn('status', $request->input('status'));
-      }
+    if ($request->has('status') && !empty($request->input('status'))) {
+      $query->whereIn('status', $request->input('status'));
+    }
 
-      if ($request->has('available') && $request->input('available') !== '') {
-        $request->get('available') ?
-          $query->doesntHave('group') :
-          $query->has('group');
-      }
+    if ($request->has('available') && $request->input('available') !== '') {
+      $request->get('available') ?
+        $query->whereNull('group_id') :
+        $query->whereNotNull('group_id');
     }
 
     $userList = match ($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->where(function ($q) use ($groupId) {
-        $q->whereNull('group_id')
-          ->orWhere('group_id', $groupId);
-      }),
+      'groupadmin' => $query->where(function($q) use ($groupId) {
+        return $q->where('group_id', $groupId)->orWhereNull('group_id');
+      })->where('role', 'employee'),
       default => $user
     };
 
@@ -283,16 +282,16 @@ class UserController extends Controller
       if ($request->has('roles') && !empty($request->input('roles'))) {
         $statusCounts->whereIn('role', $request->input('roles'));
       }
+    }
 
-      if ($request->has('status') && !empty($request->input('status'))) {
-        $statusCounts->whereIn('status', $request->input('status'));
-      }
+    if ($request->has('status') && !empty($request->input('status'))) {
+      $statusCounts->whereIn('status', $request->input('status'));
+    }
 
-      if (($request->has('available') && $request->get('available') !== '')) {
-        $request->get('available') ?
-          $statusCounts->whereNull('group_id') :
-          $statusCounts->whereNotNull('group_id');
-      }
+    if (($request->has('available') && $request->get('available') !== '')) {
+      $request->get('available') ?
+        $statusCounts->whereNull('group_id') :
+        $statusCounts->whereNotNull('group_id');
     }
 
     if($request->user()->role === 'superadmin') {
@@ -305,7 +304,7 @@ class UserController extends Controller
       $statusCounts = $statusCounts->where(function (Builder $query) use ($request) {
         $query->where('group_id', $request->user()->group_id)
           ->orWhereNull('group_id');
-      });
+      })->where('role', 'employee');
     }
 
     $statusCounts = $statusCounts->groupBy('status')->get();
