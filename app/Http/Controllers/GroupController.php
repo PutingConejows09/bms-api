@@ -26,7 +26,7 @@ class GroupController extends Controller {
      }
 
 
-    $data = DB::table('groups')->get();
+    $data = DB::table('groups')->whereNull('deleted_at')->get();
     return response()->json($data);
   }
 
