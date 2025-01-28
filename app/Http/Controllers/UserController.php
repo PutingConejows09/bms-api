@@ -508,7 +508,7 @@ class UserController extends Controller
           Log::info("New user created: " . $userExists->id);
         }
 
-         if($user['deleted_at']) {
+         if(isset($user['deleted_at'])) {
             $deletedByUser = User::where('email', $user['deleted_by'])->first();
             DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
          }
