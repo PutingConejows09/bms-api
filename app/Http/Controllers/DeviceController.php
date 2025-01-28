@@ -37,7 +37,7 @@ class DeviceController extends Controller {
 
     return response()->json($device);
   }
-  
+
   public function list(Request $request): JsonResponse {
     if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
@@ -214,9 +214,7 @@ class DeviceController extends Controller {
       return response()->json('Unauthorized.', 401);
     }
 
-    $devicesAffected = Device::whereIn('id', $request->get('devices'))->whereNull('deleted_at')->update([
-      'deleted_at' => Carbon::now(),
-    ]);
+    $devicesAffected = Device::whereIn('id', $request->get('devices'))->whereNull('deleted_at')->forceDelete();
 
     if($devicesAffected === 0) {
       return response()->json('No devices to delete');
