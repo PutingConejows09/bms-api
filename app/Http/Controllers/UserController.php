@@ -376,6 +376,8 @@ class UserController extends Controller
       'deleted_at' => Carbon::now(),
     ]);
 
+    Biometric::whereIn('user_id', $request->get('users'))->delete();
+
     $message = [];
     if ($superDuperAdminInDelete) {
       $message[] = 'User ID 1 is immune to deletion.';
