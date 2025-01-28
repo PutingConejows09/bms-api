@@ -566,7 +566,9 @@ class UserController extends Controller
       'password' => ['current_password', 'required_with:new_password']
     ]);
 
-    $user->update($formFields);
+    $user->update([
+      'password' => $formFields['new_password']
+    ]);
 
     return response()->json([
       'message' => 'User password has been updated.'
