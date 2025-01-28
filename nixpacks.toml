@@ -17,7 +17,7 @@ cmd = '/assets/start.sh'
 "start.sh" = '''
 #!/bin/bash
 
-# Transform the nginx configuration
+# Transform the nginx configurations
 node /assets/scripts/prestart.mjs /assets/nginx.template.conf /etc/nginx.conf
 
 # Start supervisor
