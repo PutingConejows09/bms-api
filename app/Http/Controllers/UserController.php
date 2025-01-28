@@ -65,8 +65,8 @@ class UserController extends Controller
 
     $userList = match ($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->where(function (Builder $query) use ($groupId) {
-        $query->doesntHave('group')
+      'groupadmin' => $query->where(function (Builder $queryTwo) use ($groupId) {
+        $queryTwo->whereNull('group_id')
           ->orWhere('group_id', $groupId);
       }),
       default => $user
