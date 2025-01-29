@@ -17,6 +17,9 @@ Route::get('/health', function(Request $request) {
   ]);
 });
 
+
+Route::post("refresh-token", [AuthController::class, 'refreshToken'])->name('auth.refreshToken');
+
 Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
 Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgot-password');

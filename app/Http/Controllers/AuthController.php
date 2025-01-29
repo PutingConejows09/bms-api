@@ -12,6 +12,26 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller {
+
+
+  public function refreshToken(Request $request) {
+
+    $authorizationHeader = $request->header('Authorization');
+    if ($authorizationHeader !== 'Bearer client-123456') {
+        return response()->json(['message' => 'Unauthorized'], 401);
+    }
+
+
+    $user = User::where('email', $request->email)->firstOrFail();
+
+    $token = $user->createToken($user->email);
+
+    return response()->json([
+      'user' => $user,
+      'token' => $token->plainTextToken
+    ]);
+  }
+
   public function register(Request $request): array {
     $formFields = $request->validate([
       'group_id' => 'nullable',
