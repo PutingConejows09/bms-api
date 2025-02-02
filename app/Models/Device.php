@@ -6,6 +6,7 @@ use App\Traits\HasUserTracking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  *
@@ -30,8 +31,26 @@ class Device extends Model {
   {
     return [
       'lat' => 'float',
-      'lon' => 'float'
+      'lon' => 'float',
+      'last_sync' => 'datetime',
+      'last_activity' => 'datetime'
     ];
+  }
+
+  public function getLastSyncAttribute($value): string {
+    if(!is_null($value)) {
+      return Carbon::parse($value)->diffForHumans();
+    }
+
+    return 'N/A';
+  }
+
+  public function getLastActivityAttribute($value): string {
+    if(!is_null($value)) {
+      return Carbon::parse($value)->diffForHumans();
+    }
+
+    return 'N/A';
   }
 
   public function group(): BelongsTo {
