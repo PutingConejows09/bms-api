@@ -114,6 +114,10 @@ class DeviceController extends Controller {
       'lon' => 'nullable'
     ]);
 
+    $devicesInGroups = Device::select('model')->where('group_id', $formFields['group_id'])->get()->groupBy('model');
+    if(!isset($devicesInGroups[$formFields['model']]) && count($devicesInGroups) > 0) {
+      return response()->json('Group should contain only device model: ' . array_key_first($devicesInGroups->toArray()), 400);
+    }
     $device = Device::create($formFields);
 
     $request->user()->activityLogs()->create([
