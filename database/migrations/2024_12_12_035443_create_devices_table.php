@@ -16,6 +16,7 @@ return new class extends Migration {
       $table->string('serial_no');
       $table->string('lat');
       $table->string('lon');
+      $table->boolean('is_online')->default(false);
       $table->softDeletes();
       $table->timestamps();
     });
