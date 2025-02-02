@@ -17,6 +17,8 @@ return new class extends Migration {
       $table->string('lat');
       $table->string('lon');
       $table->boolean('is_online')->default(false);
+      $table->dateTime('last_sync')->nullable();
+      $table->dateTime('last_activity')->nullable();
       $table->softDeletes();
       $table->timestamps();
     });
