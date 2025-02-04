@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\User;
 use Carbon\Carbon;
 use Exception;
+use Hash;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
+use Password;
 
 class UserController extends Controller
 {
@@ -561,14 +563,25 @@ class UserController extends Controller
 
   public function updatePassword(Request $request, User $user): JsonResponse
   {
-    $passwordRule = ['current_password', 'required_with:new_password'];
-    if($request->user()->role === 'superadmin') {
+    $passwordRule = ['required_with:new_password'];
+    if($request->user()->role === 'superadmin' && $user->id !== $request->user()->id) {
       $passwordRule = [];
     }
 
     $formFields = $request->validate(array_merge([
       'new_password' => 'required|min:8|confirmed',
     ], $passwordRule));
+
+    if(!Hash::check($user->password, $formFields['password'])) {
+      return response()->json([
+        'message' => 'The password is incorrect.',
+        'errors' => [
+          'password' => [
+            'The password is incorrect.'
+          ]
+        ]
+      ], 422);
+    }
 
     $user->update([
       'password' => $formFields['new_password']
