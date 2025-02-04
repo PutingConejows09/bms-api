@@ -574,7 +574,7 @@ class UserController extends Controller
 
     $formFields = $request->validate($passwordRule);
 
-    if(!Hash::check($user->password, $formFields['password'])) {
+    if(isset($passwordRule['password']) && !Hash::check($user->password, $formFields['password'])) {
       return response()->json([
         'message' => 'The password is incorrect.',
         'errors' => [
