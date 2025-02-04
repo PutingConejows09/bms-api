@@ -563,7 +563,12 @@ class UserController extends Controller
 
   public function updatePassword(Request $request, User $user): JsonResponse
   {
-    $passwordRule = ['required_with:new_password'];
+    $passwordRule = [
+      'password' => [
+        'required_with:new_password'
+      ]
+    ];
+
     if($request->user()->role === 'superadmin' && $user->id !== $request->user()->id) {
       $passwordRule = [];
     }
