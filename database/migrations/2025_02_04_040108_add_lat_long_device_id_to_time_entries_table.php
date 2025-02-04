@@ -12,7 +12,7 @@ return new class extends Migration {
   public function up(): void
   {
     Schema::table('time_entries', function (Blueprint $table) {
-      $table->foreignIdFor(Device::class)->constrained();
+      $table->foreignIdFor(Device::class)->nullable()->constrained();
       $table->float('lat')->nullable();
       $table->float('lon')->nullable();
     });
