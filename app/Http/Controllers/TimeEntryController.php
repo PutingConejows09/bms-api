@@ -48,14 +48,8 @@ class TimeEntryController extends Controller {
 
     $query = TimeEntry::query();
 
-    if($request->has('search') && !empty($request->input('search'))) {
-      $query->whereHas('employee', function($q) use ($request) {
-        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
-          ->orWhere('first_name', 'like', '%' . $request->search . '%')
-          ->orWhere('last_name', 'like', '%' . $request->search . '%')
-          ->orWhere('email', 'like', '%' . $request->search . '%')
-          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
-      });
+    if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
+      $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
     }
 
     if($request->has('date_start') && !empty($request->input('date_start'))) {
