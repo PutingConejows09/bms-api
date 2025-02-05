@@ -116,6 +116,8 @@ class TimeEntryController extends Controller {
         'datetime' => $timeEntry['datetime'],
         'metadata' =>$timeEntry['metadata'] === 'null' ? null : $timeEntry['metadata'],
         'is_synced' => true,
+        'lat' => $timeEntry['lat'],
+        'lon' => $timeEntry['lon']
       ]);
     }
 

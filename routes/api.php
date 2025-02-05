@@ -28,6 +28,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->na
 Route::get('/sync/users/login', [UserController::class, 'syncLogin'])->name('users.syncLogin');
 Route::get('/sync/groups', [GroupController::class, 'sync'])->name('groups.sync');
 Route::get('/sync/time-entries/{groupId}', [TimeEntryController::class, 'syncData'])->name('time-entries.syncData');
+Route::get('/all/devices', [DeviceController::class, 'getAll'])->name('devices.getAll');
 
 Route::get('/migrate', function() {
   Artisan::call('migrate:fresh --seed');

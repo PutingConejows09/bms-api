@@ -14,17 +14,37 @@ use Log;
 
 class DeviceController extends Controller {
 
+  public function getAll(Request $request) {
+
+     // Check if the Authorization header contains the bearer token with value 123456
+     $authorizationHeader = $request->header('Authorization');
+     if ($authorizationHeader !== 'Bearer client-123456') {
+         return response()->json(['message' => 'Unauthorized'], 401);
+     }
+
+    return response()->json(Device::all());
+  }
 
   public function sync(Request $request) {
 
     Log::info($request->all());
 
     $validated = $request->validate([
-      'lat' => 'required',
-      'lon' => 'required',
+      'lat' => 'sometimes',
+      'lon' => 'sometimes',
       'model' => 'required',
       'serial_no' => 'required',
-      'group_id' => 'nullable'
+      'group_id' => 'nullable',
+      'is_online' => 'required',
+      'last_sync' => 'required',
+      'last_activity' => 'required',
+      'manual_time_entry' => 'sometimes',
+      'check_in' => 'sometimes',
+      'check_out' => 'sometimes',
+      'break_in' => 'sometimes',
+      'break_out' => 'sometimes',
+      'overtime_in' => 'sometimes',
+      'overtime_out' => 'sometimes',
     ]);
 
     $device = Device::where('serial_no', $validated['serial_no'])->first();

@@ -19,6 +19,14 @@ return new class extends Migration {
       $table->boolean('is_online')->default(false);
       $table->dateTime('last_sync')->nullable();
       $table->dateTime('last_activity')->nullable();
+      $table->string('logo_url')->nullable();
+      $table->boolean('manual_time_entry')->default(false);
+      $table->boolean('check_in')->default(false);
+      $table->boolean('check_out')->default(false);
+      $table->boolean('break_in')->default(false);
+      $table->boolean('break_out')->default(false);
+      $table->boolean('overtime_in')->default(false);
+      $table->boolean('overtime_out')->default(false);
       $table->softDeletes();
       $table->timestamps();
     });
