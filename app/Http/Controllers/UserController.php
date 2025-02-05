@@ -39,17 +39,11 @@ class UserController extends Controller
 
     $query = User::withTrashed()->whereNot('id', $request->user()->id);
 
-    if ($request->has('search') && !empty($request->input('search'))) {
-      $query->where(function ($q) use ($request) {
-        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
-          ->orWhere('first_name', 'like', '%' . $request->search . '%')
-          ->orWhere('last_name', 'like', '%' . $request->search . '%')
-          ->orWhere('email', 'like', '%' . $request->search . '%')
-          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
-      });
+    if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
+      $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
     }
 
-    if ($request->user()->role === 'superadmin') {
+    if($request->user()->role === 'superadmin') {
       if ($request->has('roles') && !empty($request->input('roles'))) {
         $query->whereIn('role', $request->input('roles'));
       }
