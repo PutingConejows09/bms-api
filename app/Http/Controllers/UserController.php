@@ -205,6 +205,11 @@ class UserController extends Controller
       $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
       $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
       $rowData['created_by'] = $request->user()->id;
+
+      if($request->user()->role === 'groupadmin' && !is_null($request->user()->group_id)) {
+        $rowData['group_id'] = $request->user()->group_id;
+      }
+
       $insertPayload[] = $rowData;
     }
 
