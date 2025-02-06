@@ -76,9 +76,9 @@ class DeviceController extends Controller {
     if($request->has('status') && !empty($request->input('status'))) {
       if (count($request->input('status')) === 1) {
         $devices = match($request->input('status')[0]) {
-          'active' => Device::where('status', 'active'),
-          'inactive' => Device::where('status', 'inactive'),
-          default => Device::whereIn('status', ['active', 'inactive'])
+          'active' => Device::all(),
+          'inactive' => Device::onlyTrashed(),
+          default => Device::withTrashed()
         };
       }
     }
