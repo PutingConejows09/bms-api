@@ -49,7 +49,12 @@ class TimeEntryController extends Controller {
     $query = TimeEntry::query();
 
     if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
-      $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
+      if($request->input('search_type') === 'full_name') {
+        $query->whereRaw("CONCAT(first_name, ' ', last_name, ' ', COALESCE(middle_name, '')) LIKE ?", ["%{$request->input('search_value')}%"]);
+      }
+      else {
+        $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
+      }
     }
 
     if($request->has('date_start') && !empty($request->input('date_start'))) {
