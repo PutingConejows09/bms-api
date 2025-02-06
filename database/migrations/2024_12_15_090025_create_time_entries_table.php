@@ -14,8 +14,6 @@ return new class extends Migration {
       $table->foreignId('user_id')->constrained('users');
       $table->string('type');
       $table->dateTime('datetime');
-      $table->string('lat')->nullable();
-      $table->string('lon')->nullable();
       $table->json('metadata')->nullable();
       $table->boolean('is_synced')->default(false);
       $table->timestamps();
