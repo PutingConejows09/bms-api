@@ -269,14 +269,13 @@ class UserController extends Controller
       ->select('status', DB::raw('COUNT(*) as count'))
       ->whereNot('id', $request->user()->id);
 
-    if ($request->has('search') && !empty($request->input('search'))) {
-      $statusCounts->where(function ($q) use ($request) {
-        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
-          ->orWhere('first_name', 'like', '%' . $request->search . '%')
-          ->orWhere('last_name', 'like', '%' . $request->search . '%')
-          ->orWhere('email', 'like', '%' . $request->search . '%')
-          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
-      });
+    if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
+      if($request->input('search_type') === 'full_name') {
+        $query->whereRaw("CONCAT(first_name, ' ', last_name, ' ', COALESCE(middle_name, '')) LIKE ?", ["%{$request->input('search_value')}%"]);
+      }
+      else {
+        $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
+      }
     }
 
     if ($request->user()->role === 'superadmin') {
