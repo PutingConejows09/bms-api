@@ -50,6 +50,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/users', [UserController::class, 'users'])->name('users');
   Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
   Route::get('/users/count', [UserController::class, 'usersCount'])->name('users.count');
+  Route::post('/users/archive', [UserController::class, 'archiveUsers'])->name('users.archiveUsers');
   Route::post('/users/delete', [UserController::class, 'deleteUsers'])->name('users.deleteUsers');
   Route::post('/users/restore', [UserController::class, 'restoreUsers'])->name('users.restore');
   Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');

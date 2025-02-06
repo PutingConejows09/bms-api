@@ -37,7 +37,7 @@ class UserController extends Controller
       }
     }
 
-    $query = User::withTrashed()->whereNot('id', $request->user()->id);
+    $query = User::whereNot('id', $request->user()->id);
 
     if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
       if($request->input('search_type') === 'full_name') {
@@ -205,6 +205,11 @@ class UserController extends Controller
       $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
       $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
       $rowData['created_by'] = $request->user()->id;
+
+      if($request->user()->role === 'groupadmin' && !is_null($request->user()->group_id)) {
+        $rowData['group_id'] = $request->user()->group_id;
+      }
+
       $insertPayload[] = $rowData;
     }
 
@@ -354,6 +359,57 @@ class UserController extends Controller
   }
 
   /**
+   * Archive Users
+   */
+  public function archiveUsers(Request $request): JsonResponse
+  {
+    $request->validate(['users' => 'array|required']);
+
+    if ($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
+    $superDuperAdminInDelete = in_array(1, $request->get('users'));
+    $groupAdminsWithGroup = array_intersect($request->get('users'), User::where('role', 'groupadmin')->whereNotNull('group_id')->get()->pluck('id')->toArray());
+
+    if(count($groupAdminsWithGroup) > 0) {
+      return response()->json(['errors' => 'Unable to delete assigned users'], 422);
+    }
+
+    $usersAffected = User::whereIn('id', $request->get('users'))->whereNotIn('id', [1, ...$groupAdminsWithGroup])->whereNull('deleted_at')->update([
+      'status' => 'inactive'
+    ]);
+
+    Biometric::whereIn('user_id', $request->get('users'))->delete();
+
+    $message = [];
+    if ($superDuperAdminInDelete) {
+      $message[] = 'User ID 1 is immune to archiving / deletion.';
+    }
+
+    if (count($groupAdminsWithGroup) > 0) {
+      $message[] = 'Group admins with groups CANNOT be archived, found ' . count($groupAdminsWithGroup);
+    }
+
+    $message = implode(' ', $message);
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserDelete',
+      'description' => 'Users ' . implode(', ', $request->get('users')) . ' archived by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
+      'metadata' => [
+        'users' => $request->get('users'),
+        'messages' => $message
+      ]
+    ]);
+
+    if ($usersAffected === 0) {
+      return response()->json(['errors' => 'Unable to archive assigned users'], 422);
+    }
+
+    return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully archive. ');
+  }
+
+  /**
    * Delete Users
    */
   public function deleteUsers(Request $request): JsonResponse
@@ -373,7 +429,7 @@ class UserController extends Controller
 
     $usersAffected = User::whereIn('id', $request->get('users'))->whereNotIn('id', [1, ...$groupAdminsWithGroup])->whereNull('deleted_at')->update([
       'status' => 'inactive',
-      'deleted_at' => Carbon::now(),
+      'deleted_at' => Carbon::now()
     ]);
 
     Biometric::whereIn('user_id', $request->get('users'))->delete();
@@ -420,12 +476,8 @@ class UserController extends Controller
     $usersAffected = $users->count();
     $users->update(['status' => 'active']);
 
-    if (!$users->restore()) {
-      return response()->json('An unknown error has occurred while trying to restore users. Please try again.');
-    }
-
     if ($usersAffected === 0) {
-      return response()->json('No users to delete');
+      return response()->json('No users to archive');
     }
 
     $request->user()->activityLogs()->create([

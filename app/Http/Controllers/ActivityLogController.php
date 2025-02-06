@@ -24,12 +24,7 @@ class ActivityLogController extends Controller {
     $logs = ActivityLog::orderBy('created_at', 'desc')->paginate($limit);
 
     if($request->has('search') && !empty($request->get('search'))) {
-      $logs = ActivityLog::whereAny([
-        'description',
-        'action',
-        'user_id',
-        'related_id'
-      ], 'like', '%' . $request->get('search') . '%')->orderBy('created_at', 'desc')->paginate($limit);
+      $logs = ActivityLog::whereAny(['description', 'action', 'user_id', 'related_id'], 'like', '%' . $request->get('search') . '%')->orderBy('created_at', 'desc')->paginate($limit);
     }
 
     return response()->json([
