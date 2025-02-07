@@ -473,7 +473,7 @@ class UserController extends Controller
       return response()->json('Unauthorized.', 401);
     }
 
-    $users = User::onlyTrashed()->whereIn('id', $request->get('users'));
+    $users = User::whereIn('id', $request->get('users'));
     $usersAffected = $users->count();
     $users->update(['status' => 'active']);
 
