@@ -89,7 +89,7 @@ class AnnouncementController extends Controller {
     }
 
   public function store(Request $request) {
-    if($request->user()->role === 'superadmin') {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
     }
 
@@ -106,7 +106,7 @@ class AnnouncementController extends Controller {
   }
 
   public function update(Request $request, Announcement $announcement) {
-    if($request->user()->role === 'superadmin') {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
     }
 

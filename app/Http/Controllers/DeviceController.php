@@ -126,11 +126,12 @@ class DeviceController extends Controller {
    * Adds a new device
    */
   public function create(Request $request): JsonResponse {
-    if($request->user()->role === 'superadmin') {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
     }
 
     $formFields = $request->validate([
+      'logo' => 'file|nullable',
       'group_id' => 'required|exists:groups,id',
       'model' => 'required',
       'serial_no' => 'required|unique:devices',
@@ -144,7 +145,12 @@ class DeviceController extends Controller {
         'message' => 'Group should contain only device model: ' . array_key_first($devicesInGroups->toArray())
       ], 400);
     }
+
     $device = Device::create($formFields);
+
+    if($request->hasFile('logo')) {
+      $device->addMediaFromRequest('logo')->usingName($device->serial_no)->toMediaCollection();
+    }
 
     $request->user()->activityLogs()->create([
       'action' => 'DeviceCreate',
@@ -201,7 +207,7 @@ class DeviceController extends Controller {
   }
 
   public function update(Request $request, string $deviceId): JsonResponse {
-    if($request->user()->role === 'superadmin') {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
     }
 
@@ -242,7 +248,7 @@ class DeviceController extends Controller {
    * Delete Devices
    */
   public function deleteDevices(Request $request): JsonResponse {
-    if($request->user()->role === 'superadmin') {
+    if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);
     }
 
