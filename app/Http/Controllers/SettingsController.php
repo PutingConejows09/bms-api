@@ -59,4 +59,21 @@ class SettingsController extends Controller {
 
     return response()->json($outputAssoc);
   }
+
+  public function getDeviceSettings(Request $request){
+    
+    $authorizationHeader = $request->header('Authorization');
+    $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
+    
+    if ($authorizationHeader !== "Bearer $appToken") {
+        return response()->json(['message' => 'Unauthorized'], 401);
+    }
+
+    $outputAssoc = [];
+    foreach(Setting::all() as $setting) {
+      $outputAssoc[$setting->key] = $setting->value;
+    }
+
+    return response()->json($outputAssoc);
+  }
 }

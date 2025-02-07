@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\TimeEntryResource;
+use App\Models\Device;
 use App\Models\Setting;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -16,18 +18,19 @@ class TimeEntryController extends Controller {
 
   public function syncData(Request $request, $groupId): JsonResponse{
 
-     // Check if the Authorization header contains the bearer token with value 123456
-     $authorizationHeader = $request->header('Authorization');
-     if ($authorizationHeader !== 'Bearer client-123456') {
-         return response()->json(['message' => 'Unauthorized'], 401);
-     }
+    $authorizationHeader = $request->header('Authorization');
+    $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
+    
+    if ($authorizationHeader !== "Bearer $appToken") {
+        return response()->json(['message' => 'Unauthorized'], 401);
+    }
 
 
-    $data = TimeEntry::whereHas('employee', function($query) use ($groupId) {
+    $data = TimeEntry::with('device')->whereHas('employee', function($query) use ($groupId) {
       return $query->where('group_id', $groupId);
     })->get();
 
-    return response()->json($data);
+    return response()->json(TimeEntryResource::collection($data));
   }
 
   public function index(Request $request): JsonResponse
@@ -88,47 +91,64 @@ class TimeEntryController extends Controller {
 
   public function sync(Request $request): JsonResponse
   {
-    $user = $request->user();
-    $role = $user->role;
-
-    if(!in_array($role, ['groupadmin', 'superadmin'])) {
-      return response()->json([
-        'message' => 'Unauthorized'
-      ], 401);
-    }
-
-    $validated = $request->validate([
-      'time_entries' => 'required|array',
-    ]);
-
-
-    $timeEntries = $validated['time_entries'];
-
-
-    Log::info("Syncing time entries, count: " . count($timeEntries));
-
-    $users = User::whereIn('email', collect($timeEntries)->pluck('email'))->get();
-
-    foreach ($timeEntries as $timeEntry) {
-      $snapshotRetention = (int) Setting::where('key', 'snapshot_retention')->get()->first()->value ?? [];
-      if(!empty($snapshotRetention)) {
-        $snapshotRetention = ['expiration_date' => Carbon::now()->addDays($snapshotRetention)];
+      Log::info($request->all());
+      
+      $user = $request->user();
+      $role = $user->role;
+  
+      if (!in_array($role, ['groupadmin', 'superadmin'])) {
+          return response()->json([
+              'message' => 'Unauthorized'
+          ], 401);
+      }
+  
+      $validated = $request->validate([
+          'time_entries' => 'required',
+          'snapshots' => 'required'
+      ]);
+  
+      $validated['time_entries'] = json_decode($validated['time_entries'], true);
+      $timeEntries = $validated['time_entries'];
+  
+      Log::info("Syncing time entries, count: " . count($timeEntries));
+  
+      $users = User::whereIn('email', collect($timeEntries)->pluck('email'))->get();
+  
+      $snapshots = $request->file('snapshots');
+      $snapshotPaths = [];
+  
+      foreach ($snapshots as $snapshot) {
+          $path = $snapshot->store('snapshots', 'public');
+          $snapshotPaths[$snapshot->getClientOriginalName()] = $path;
       }
 
-      TimeEntry::create([
-        'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
-        'type' => $timeEntry['type'],
-        'datetime' => $timeEntry['datetime'],
-        'metadata' =>$timeEntry['metadata'] === 'null' ? null : $timeEntry['metadata'],
-        'is_synced' => true,
-        'lat' => $timeEntry['lat'],
-        'lon' => $timeEntry['lon'],
-        ...$snapshotRetention
-      ]);
-    }
-
-    Log::info('Time entries synced');
-
-    return response()->json('Synced');
+      $snapshotRetention = (int) Setting::where('key', 'SNAPSHOT_RETENTION')->get()->first()?->value ?? [];
+      if(!empty($snapshotRetention)) {
+        $snapshotRetention = ['expiration_date' => Carbon::now()->addMinutes($snapshotRetention)];
+      }else{
+        $snapshotRetention = [];
+      }
+  
+      foreach ($timeEntries as $timeEntry) {
+          $snapshotPath = isset($timeEntry['snapshot']) && isset($snapshotPaths[$timeEntry['snapshot']]) ? $snapshotPaths[$timeEntry['snapshot']] : null;
+  
+          Log::info($snapshotRetention);
+          TimeEntry::create(array_merge([
+            'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
+            'type' => isset($timeEntry['type']) ? $timeEntry['type'] : '',
+            'datetime' => $timeEntry['datetime'],
+            'is_synced' => true,
+            'lat' => $timeEntry['lat'],
+            'lon' => $timeEntry['lon'],
+            'snapshot_path' => $snapshotPath,
+            'device_id' => Device::where('serial_no', $timeEntry['serial_no'])->first()->id
+        ], $snapshotRetention));
+      }
+  
+      Log::info('Time entries synced');
+  
+      return response()->json('Synced');
   }
+  
+  
 }

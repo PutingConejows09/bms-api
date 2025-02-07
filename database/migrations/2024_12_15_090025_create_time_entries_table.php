@@ -16,6 +16,7 @@ return new class extends Migration {
       $table->dateTime('datetime');
       $table->json('metadata')->nullable();
       $table->boolean('is_synced')->default(false);
+      $table->string('snapshot_path')->nullable();
       $table->timestamps();
       $table->softDeletes();
     });

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
@@ -17,7 +18,9 @@ class AuthController extends Controller {
   public function refreshToken(Request $request) {
 
     $authorizationHeader = $request->header('Authorization');
-    if ($authorizationHeader !== 'Bearer client-123456') {
+    $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
+    
+    if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }
 

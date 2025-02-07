@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Device;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 use Exception;
@@ -16,11 +17,12 @@ class DeviceController extends Controller {
 
   public function getAll(Request $request) {
 
-     // Check if the Authorization header contains the bearer token with value 123456
-     $authorizationHeader = $request->header('Authorization');
-     if ($authorizationHeader !== 'Bearer client-123456') {
-         return response()->json(['message' => 'Unauthorized'], 401);
-     }
+    $authorizationHeader = $request->header('Authorization');
+    $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
+    
+    if ($authorizationHeader !== "Bearer $appToken") {
+        return response()->json(['message' => 'Unauthorized'], 401);
+    }
 
     return response()->json(Device::all());
   }
