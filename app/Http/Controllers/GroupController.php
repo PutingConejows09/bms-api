@@ -92,6 +92,7 @@ class GroupController extends Controller {
    */
   public function create(Request $request): JsonResponse {
     $formFields = $request->validate([
+      'group_id' => 'required|integer|exists:groups,id',
       'name' => 'required',
       'group_admin' => ['required', Rule::in(User::where('role', 'groupadmin')->whereNull('group_id')->get()->pluck('id')->toArray())],
       'employees' => ['required', 'array', Rule::in(User::where('role', 'employee')->whereNull('group_id')->get()->pluck('id')->toArray())],

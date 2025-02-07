@@ -33,7 +33,14 @@ class Device extends Model {
       'lat' => 'float',
       'lon' => 'float',
       'last_sync' => 'datetime',
-      'last_activity' => 'datetime'
+      'last_activity' => 'datetime',
+      'manual_time_entry' => 'boolean',
+      'check_in' => 'boolean',
+      'check_out' => 'boolean',
+      'break_in' => 'boolean',
+      'break_out' => 'boolean',
+      'overtime_in' => 'boolean',
+      'overtime_out' => 'boolean'
     ];
   }
 
