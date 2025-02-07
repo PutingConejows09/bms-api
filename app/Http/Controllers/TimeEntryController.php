@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -109,6 +110,11 @@ class TimeEntryController extends Controller {
     $users = User::whereIn('email', collect($timeEntries)->pluck('email'))->get();
 
     foreach ($timeEntries as $timeEntry) {
+      $snapshotRetention = (int) Setting::where('key', 'snapshot_retention')->get()->first()->value ?? [];
+      if(!empty($snapshotRetention)) {
+        $snapshotRetention = ['expiration_date' => Carbon::now()->addDays($snapshotRetention)];
+      }
+
       TimeEntry::create([
         'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
         'type' => $timeEntry['type'],
@@ -116,7 +122,8 @@ class TimeEntryController extends Controller {
         'metadata' =>$timeEntry['metadata'] === 'null' ? null : $timeEntry['metadata'],
         'is_synced' => true,
         'lat' => $timeEntry['lat'],
-        'lon' => $timeEntry['lon']
+        'lon' => $timeEntry['lon'],
+        ...$snapshotRetention
       ]);
     }
 
