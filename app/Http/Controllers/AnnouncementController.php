@@ -44,6 +44,10 @@ class AnnouncementController extends Controller {
     }
 
     public function index(Request $request) {
+      if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+        return response()->json('Unauthorized.', 401);
+      }
+
       if($request->has('general') && $request->get('general') !== '') {
         if($request->get('general') === '1') {
           $announcements = Announcement::whereNull('user_id');
@@ -85,6 +89,10 @@ class AnnouncementController extends Controller {
     }
 
   public function store(Request $request) {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'user_id' => ['exists:users,id', 'nullable'],
       'title' => 'required',
@@ -98,6 +106,10 @@ class AnnouncementController extends Controller {
   }
 
   public function update(Request $request, Announcement $announcement) {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'user_id' => ['required', Rule::exists('users')],
       'title' => 'required',

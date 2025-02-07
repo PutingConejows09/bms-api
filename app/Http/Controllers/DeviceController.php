@@ -126,8 +126,12 @@ class DeviceController extends Controller {
    * Adds a new device
    */
   public function create(Request $request): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
-      'group_id' => 'nullable|exists:groups,id',
+      'group_id' => 'required|exists:groups,id',
       'model' => 'required',
       'serial_no' => 'required|unique:devices',
       'lat' => 'nullable',
@@ -197,10 +201,22 @@ class DeviceController extends Controller {
   }
 
   public function update(Request $request, string $deviceId): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
-      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)]
+      'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)],
+      'logo_url' => 'nullable|url',
+      'manual_time_entry' => 'nullable|boolean',
+      'check_in' => 'nullable|boolean',
+      'check_out' => 'nullable|boolean',
+      'break_in' => 'nullable|boolean',
+      'break_out' => 'nullable|boolean',
+      'overtime_in' => 'nullable|boolean',
+      'overtime_out' => 'nullable|boolean'
     ]);
 
     try {
@@ -208,9 +224,9 @@ class DeviceController extends Controller {
       $device->update($formFields);
 
       $request->user()->activityLogs()->create([
-        'action' => 'DeviceNotFound',
+        'action' => 'DeviceUpdated',
         'related_id' => $deviceId,
-        'description' => 'Device ' . $deviceId . ' was not found',
+        'description' => 'Device ' . $deviceId . ' was updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->auth()->id . ')',
         'metadata' => $formFields
       ]);
     }
@@ -226,6 +242,10 @@ class DeviceController extends Controller {
    * Delete Devices
    */
   public function deleteDevices(Request $request): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $request->validate(['devices' => 'array|required']);
 
     if($request->user()->role !== 'superadmin') {
