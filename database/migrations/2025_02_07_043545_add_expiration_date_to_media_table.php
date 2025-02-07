@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
@@ -11,7 +12,7 @@ return new class extends Migration {
   public function up(): void
   {
     Schema::table('media', function (Blueprint $table) {
-      $table->timestamp('expiration_date')->nullable();
+      $table->timestamp('expiration_date')->default(Carbon::now()->addWeek());
     });
   }
 
