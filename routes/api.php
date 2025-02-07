@@ -46,6 +46,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
   Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
   Route::get('/time-entries', [TimeEntryController::class, 'index'])->name('time-entries.index');
+  Route::post('/time-entries', [TimeEntryController::class, 'createTimeEntry'])->name('time-entries.store');
   // TODO: Apply gate / token abilities for superadmin and groupadmin as necessary.
   Route::get('/users', [UserController::class, 'users'])->name('users');
   Route::post('/users/import', [UserController::class, 'import'])->name('users.import');

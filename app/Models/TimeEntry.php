@@ -44,11 +44,14 @@ class TimeEntry extends Model implements HasMedia {
 
   protected function casts(): array {
     return [
-      'metadata' => 'json'
+      'metadata' => 'json',
+      'is_synced' => 'boolean'
     ];
   }
 
-  public function getLogoUrlAttribute(): string|null {
+  protected $appends = ['snapshot'];
+
+  public function getSnapshotAttribute(): string|null {
     return $this->getMedia()->first() === null ? null : $this->getMedia()->first()->getFullUrl();
   }
 

@@ -115,7 +115,7 @@ class TimeEntryController extends Controller {
         $snapshotRetention = ['expiration_date' => Carbon::now()->addDays($snapshotRetention)];
       }
 
-      TimeEntry::create([
+      $timeEntry = TimeEntry::create([
         'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
         'type' => $timeEntry['type'],
         'datetime' => $timeEntry['datetime'],
@@ -125,10 +125,37 @@ class TimeEntryController extends Controller {
         'lon' => $timeEntry['lon'],
         ...$snapshotRetention
       ]);
+
+      if($request->hasFile('snapshot')) {
+        $timeEntries->addMediaFromRequest('snapshot')->toMediaCollection();
+      }
     }
 
     Log::info('Time entries synced');
 
     return response()->json('Synced');
+  }
+
+  public function createTimeEntry(Request $request) {
+    $snapshotRetention = Setting::where('key', 'SNAPSHOT_RETENTION')->get();
+    if(!$snapshotRetention->isEmpty()) {
+      $snapshotRetention = ['expiration_date' => Carbon::now()->addDays(intval($snapshotRetention->first()->value))];
+    }
+
+    $formFields = $request->validate([
+      'user_id' => 'required',
+      'type' => 'required',
+      'datetime' => 'required',
+      'metadata' => 'required',
+      'is_synced' => 'required|boolean',
+      'lat' => 'nullable',
+      'lon' => 'nullable',
+    ]);
+
+    $formFields['expiration_date'] = $snapshotRetention;
+    $timeEntry = TimeEntry::create($formFields);
+    if($request->hasFile('snapshot')) {
+      $timeEntry->addMediaFromRequest('snapshot')->toMediaCollection();
+    }
   }
 }
