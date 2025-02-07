@@ -272,7 +272,8 @@ class UserController extends Controller
 
     $statusCounts = DB::table('users')
       ->select('status', DB::raw('COUNT(*) as count'))
-      ->whereNot('id', $request->user()->id);
+      ->whereNot('id', $request->user()->id)
+      ->whereNull('deleted_at');
 
     if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
       if($request->input('search_type') === 'full_name') {

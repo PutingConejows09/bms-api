@@ -48,6 +48,10 @@ class TimeEntry extends Model implements HasMedia {
     ];
   }
 
+  public function getLogoUrlAttribute(): string|null {
+    return $this->getMedia()->first() === null ? null : $this->getMedia()->first()->getFullUrl();
+  }
+
   public function employee(): BelongsTo {
     return $this->belongsTo(User::class, 'user_id')->select('id', 'group_id', 'first_name', 'last_name', 'middle_name', 'email');
   }
