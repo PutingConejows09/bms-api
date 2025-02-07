@@ -126,6 +126,10 @@ class DeviceController extends Controller {
    * Adds a new device
    */
   public function create(Request $request): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'group_id' => 'required|exists:groups,id',
       'model' => 'required',
@@ -197,6 +201,10 @@ class DeviceController extends Controller {
   }
 
   public function update(Request $request, string $deviceId): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
       'model' => 'required',
@@ -234,6 +242,10 @@ class DeviceController extends Controller {
    * Delete Devices
    */
   public function deleteDevices(Request $request): JsonResponse {
+    if($request->user()->role === 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $request->validate(['devices' => 'array|required']);
 
     if($request->user()->role !== 'superadmin') {

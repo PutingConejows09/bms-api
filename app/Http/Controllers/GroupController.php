@@ -91,6 +91,10 @@ class GroupController extends Controller {
    * Create a group
    */
   public function create(Request $request): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $formFields = $request->validate([
       'group_id' => 'required|integer|exists:groups,id',
       'name' => 'required',
@@ -209,6 +213,10 @@ class GroupController extends Controller {
    * Updates a particular group.
    */
   public function update(Request $request, Group $group): JsonResponse {
+    if($request->user()->role !== 'superadmin') {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $groupAdmins = User::where('role', 'groupadmin')->whereNotNull('group_id');
     if(!is_null($group->groupAdmin)) {
       $groupAdmins->whereNot('id', $group->groupAdmin->id);
@@ -240,6 +248,10 @@ class GroupController extends Controller {
   }
 
   public function removeEmployee(Request $request, string $groupId): JsonResponse {
+    if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $request->validate([
       'employees' => 'required|array'
     ]);
@@ -254,6 +266,10 @@ class GroupController extends Controller {
   }
 
   public function addEmployee(Request $request, string $groupId): JsonResponse {
+    if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+      return response()->json('Unauthorized.', 401);
+    }
+
     $request->validate([
       'employees' => 'required|array'
     ]);
