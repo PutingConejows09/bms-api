@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  *
@@ -34,8 +36,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|TimeEntry whereUserId($value)
  * @mixin \Eloquent
  */
-class TimeEntry extends Model {
-  use HasFactory;
+class TimeEntry extends Model implements HasMedia {
+  use HasFactory, InteractsWithMedia;
 
   protected $with = ['employee'];
   protected $guarded = ['id'];

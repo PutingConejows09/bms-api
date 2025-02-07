@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  *
@@ -20,8 +22,8 @@ use Illuminate\Support\Carbon;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Device withoutTrashed()
  * @mixin \Eloquent
  */
-class Device extends Model {
-  use SoftDeletes, HasUserTracking;
+class Device extends Model implements HasMedia {
+  use SoftDeletes, HasUserTracking, InteractsWithMedia;
 
   protected $guarded = ['id'];
 
@@ -42,6 +44,10 @@ class Device extends Model {
       'overtime_in' => 'boolean',
       'overtime_out' => 'boolean'
     ];
+  }
+
+  public function getLogoUrlAttribute(): string|null {
+    return $this->getMedia()->first() === null ? null : $this->getMedia()->first()->getFullUrl();
   }
 
   public function getLastSyncAttribute($value): string {
