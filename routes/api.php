@@ -8,6 +8,11 @@ use App\Http\Controllers\GroupController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TimeEntryController;
 use App\Http\Controllers\UserController;
+use App\Models\Announcement;
+use App\Models\Device;
+use App\Models\Employee;
+use App\Models\Group;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -44,10 +49,59 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
   Route::post("/sync/users", [UserController::class, 'sync'])->name('users.sync');
 
+  Route::get('/dashboard/stats', function(Request $request){
+    $role = $request->user()->role;
+    if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+      return response()->json('Unauthorized', 401);
+    }
+
+    $devicesTotal = $role === 'superadmin' ? Device::count() : Device::where('group_id', $request->user()->group_id)->count();
+    $devicesOnline = $role === 'superadmin' ? Device::where('is_online', true)->count() : Device::where('group_id', $request->user()->group_id)->where('is_online', true)->count();
+    $devicesOffline = $devicesTotal - $devicesOnline;
+
+    $employeesTotal = $role === 'superadmin' ? Employee::count() : Employee::where('group_id', $request->user()->group_id)->count();
+    $employeesAssigned = $role === 'superadmin' ? Employee::whereNull('group_id')->count() : Employee::where('group_id', $request->user()->group_id)->whereNull('group_id')->count();
+    $employeesUnassigned = $employeesTotal - $employeesAssigned;
+
+    if($role === 'superadmin') {
+      $groupAdminTotal = User::where('role', 'groupadmin')->count();
+      $groupAdminAssigned = User::whereNotNull('group_id')->count();
+      $groupAdminUnassigned = $groupAdminTotal - $groupAdminAssigned;
+
+      $extraRules = [
+        'group_admin' => [
+          'total' => $groupAdminTotal,
+          'assigned' => $groupAdminAssigned,
+          'unassigned' => $groupAdminUnassigned
+        ],
+        'groups' => [
+          'total' => Group::count()
+        ],
+        'announcements' => [
+          'general' => Announcement::whereNull('user_id')->count(),
+          'specific' => Announcement::whereNotNull('user_id')->count()
+        ]
+      ];
+    }
+
+    return response()->json(array_merge([
+      'devices' => [
+        'total' => $devicesTotal,
+        'online' => $devicesOnline,
+        'offline' => $devicesOffline
+      ],
+      'employees' => [
+        'total' => $employeesTotal,
+        'assigned' => $employeesAssigned,
+        'unassigned' => $employeesUnassigned
+      ],
+    ], $extraRules ?? []));
+  });
+
   Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
   Route::get('/time-entries', [TimeEntryController::class, 'index'])->name('time-entries.index');
   Route::post('/time-entries', [TimeEntryController::class, 'createTimeEntry'])->name('time-entries.store');
-  // TODO: Apply gate / token abilities for superadmin and groupadmin as necessary.
+
   Route::get('/users', [UserController::class, 'users'])->name('users');
   Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
   Route::get('/users/count', [UserController::class, 'usersCount'])->name('users.count');
