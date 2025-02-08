@@ -44,7 +44,7 @@ class AnnouncementController extends Controller {
     }
 
     public function index(Request $request) {
-      if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+      if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
         return response()->json('Unauthorized.', 401);
       }
 
