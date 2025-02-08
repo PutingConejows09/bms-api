@@ -214,7 +214,7 @@ class DeviceController extends Controller {
       'ids.*' => 'exists:devices,id'
     ]);
 
-    if($formFields['ids']){
+    if($formFields['ids'] || empty($formFields['ids'])){
       $devices = Device::whereIn('id', $formFields['ids'])->get();
     }else{
       $devices = Device::all();
