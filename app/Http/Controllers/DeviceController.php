@@ -200,6 +200,41 @@ class DeviceController extends Controller {
     return response()->json($device);
   }
 
+  public function bulkUpdateSettings(Request $request){
+
+    $formFields = $request->validate([
+      'manual_time_entry' => 'nullable|boolean',
+      'check_in' => 'nullable|boolean',
+      'check_out' => 'nullable|boolean',
+      'break_in' => 'nullable|boolean',
+      'break_out' => 'nullable|boolean',
+      'overtime_in' => 'nullable|boolean',
+      'overtime_out' => 'nullable|boolean',
+      'ids' => 'array|nullable',
+      'ids.*' => 'exists:devices,id'
+    ]);
+
+    if($formFields['ids']){
+      $devices = Device::whereIn('id', $formFields['ids'])->get();
+    }else{
+      $devices = Device::all();
+    }
+
+    foreach($devices as $device){
+      $device->update([
+        'manual_time_entry' => true,
+        'check_in' => true,
+        'check_out' => true,
+        'break_in' => true,
+        'break_out' => true,
+        'overtime_in' => true,
+        'overtime_out' => true,
+      ]);
+    }
+
+    return response()->json('Settings updated');
+  }
+
   public function update(Request $request, string $deviceId): JsonResponse {
     if($request->user()->role !== 'superadmin') {
       return response()->json('Unauthorized.', 401);

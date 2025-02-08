@@ -35,7 +35,6 @@ Route::get('/sync/time-entries/{groupId}', [TimeEntryController::class, 'syncDat
 Route::get('/all/devices', [DeviceController::class, 'getAll'])->name('devices.getAll');
 Route::get('/sync/settings', [SettingsController::class, 'getDeviceSettings'])->name('settings.getDeviceSettings');
 
-
 Route::get('/migrate', function() {
   Artisan::call('migrate:fresh --seed');
   return response()->json([
@@ -128,6 +127,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/device/{device}', [DeviceController::class, 'show'])->name('devices.show');
   Route::get('/device/{device}/serial', [DeviceController::class, 'showBySerial'])->name('devices.showBySerial');
   Route::post('/device/{device}', [DeviceController::class, 'update'])->name('devices.update');
+  Route::post('/bulk/device', [DeviceController::class, 'bulkUpdateSettings'])->name('devices.bulkUpdateSettings');
 
   Route::get('/groups', [GroupController::class, 'list'])->name('groups.list');
   Route::post('/groups/create', [GroupController::class, 'create'])->name('groups.create');
