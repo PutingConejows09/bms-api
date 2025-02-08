@@ -20,7 +20,6 @@ Route::get('/health', function(Request $request) {
 
 Route::post("refresh-token", [AuthController::class, 'refreshToken'])->name('auth.refreshToken');
 
-Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
 Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgot-password');
 Route::post('/reset-password', [AuthController::class, 'resetPasswordSave'])->name('password.reset');
@@ -38,6 +37,7 @@ Route::get('/migrate', function() {
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
+  Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
   Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
   Route::post("/sync/time_entries", [TimeEntryController::class, 'sync'])->name('time-entries.sync');
