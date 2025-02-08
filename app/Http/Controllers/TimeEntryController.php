@@ -121,6 +121,7 @@ class TimeEntryController extends Controller {
           $path = $snapshot->store('snapshots', 'public');
           $snapshotPaths[$snapshot->getClientOriginalName()] = $path;
       }
+<<<<<<< Updated upstream
 
       $snapshotRetention = (int) Setting::where('key', 'SNAPSHOT_RETENTION')->get()->first()?->value ?? [];
       if(!empty($snapshotRetention)) {
@@ -128,10 +129,13 @@ class TimeEntryController extends Controller {
       }else{
         $snapshotRetention = [];
       }
+=======
+>>>>>>> Stashed changes
   
       foreach ($timeEntries as $timeEntry) {
           $snapshotPath = isset($timeEntry['snapshot']) && isset($snapshotPaths[$timeEntry['snapshot']]) ? $snapshotPaths[$timeEntry['snapshot']] : null;
   
+<<<<<<< Updated upstream
           Log::info($snapshotRetention);
           TimeEntry::create(array_merge([
             'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
@@ -143,6 +147,17 @@ class TimeEntryController extends Controller {
             'snapshot_path' => $snapshotPath,
             'device_id' => Device::where('serial_no', $timeEntry['serial_no'])->first()->id
         ], $snapshotRetention));
+=======
+          TimeEntry::create([
+              'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
+              'type' => isset($timeEntry['type']) ? $timeEntry['type'] : '',
+              'datetime' => $timeEntry['datetime'],
+              'is_synced' => true,
+              'lat' => $timeEntry['lat'],
+              'lon' => $timeEntry['lon'],
+              'snapshot_path' => $snapshotPath
+          ]);
+>>>>>>> Stashed changes
       }
   
       Log::info('Time entries synced');
@@ -150,5 +165,8 @@ class TimeEntryController extends Controller {
       return response()->json('Synced');
   }
   
+<<<<<<< Updated upstream
   
+=======
+>>>>>>> Stashed changes
 }

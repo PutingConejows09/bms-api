@@ -7,6 +7,7 @@ use App\Models\Biometric;
 use App\Models\Employee;
 use App\Models\Setting;
 use App\Models\User;
+use App\Rules\UniqueWithinTransaction;
 use Carbon\Carbon;
 use Exception;
 use Hash;
@@ -15,9 +16,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Password;
+use Throwable;
+use function Sodium\add;
 
 class UserController extends Controller
 {
@@ -125,125 +129,161 @@ class UserController extends Controller
     // Skip header row
     array_shift($fileContents);
 
-    foreach ($fileContents as $key => $line) {
-      $row = str_getcsv($line);
-      $rowNumber = $key + 1;
+    $existingEmailPhones = collect();
+    $affected = 0;
 
-      if(empty(array_filter($row))) {
-        continue;
-      }
+    try {
+      DB::beginTransaction();
 
-      if (count($row) !== 16) {
-        $message = 'Invalid number of columns. Expected 16, got ' . count($row);
-        if (!isset($consolidatedErrors[$message])) {
-          $consolidatedErrors[$message] = [];
+      foreach ($fileContents as $key => $line) {
+        $row = str_getcsv($line);
+        $rowNumber = $key + 1;
+
+        if (empty(array_filter($row))) {
+          continue;
         }
-        $consolidatedErrors[$message][] = $rowNumber;
-        continue;
-      }
 
-      // Skip if this is the test.
-      if($row[0] === 'sample@bms.com') {
-        continue;
-      }
-
-      // Create data array matching registration format
-      $rowData = [
-        'email' => $row[0],
-        'password' => $row[1],
-        'first_name' => $row[2],
-        'middle_name' => $row[3],
-        'last_name' => $row[4],
-        'phone_number' => '63' . $row[5],
-        'birth_date' => $row[6],
-        'gender' => $row[7],
-        'emergency_contact_name' => $row[8],
-        'emergency_contact_no' => '63' . $row[9],
-        'address1' => $row[10],
-        'address2' => $row[11],
-        'barangay' => $row[12],
-        'municipality' => $row[13],
-        'zip_code' => $row[14],
-        'province' => $row[15]
-      ];
-
-      // Validate using Laravel's validator
-      $validator = \Validator::make($rowData, [
-        'group_id' => 'nullable',
-        'first_name' => 'required',
-        'last_name' => 'required',
-        'middle_name' => 'nullable',
-        'email' => ['email', 'required', Rule::unique('users')],
-        'phone_number' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:emergency_contact_no', Rule::unique('users')],
-        'birth_date' => 'required|date',
-        'gender' => 'required',
-        'emergency_contact_name' => 'required',
-        'emergency_contact_no' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:phone_number'],
-        'address1' => 'required',
-        'address2' => 'nullable',
-        'barangay' => 'required',
-        'municipality' => 'required',
-        'zip_code' => 'required',
-        'province' => 'required',
-        'password' => 'required'
-      ]);
-
-      if ($validator->fails()) {
-        $validationErrors = $validator->errors()->toArray();
-        foreach ($validationErrors as $field => $messages) {
-          foreach ($messages as $message) {
-            $errorKey = $field . ': ' . $message;
-            if (!isset($consolidatedErrors[$errorKey])) {
-              $consolidatedErrors[$errorKey] = [];
-            }
-            $consolidatedErrors[$errorKey][] = $rowNumber;
+        if (count($row) !== 16) {
+          $message = 'Invalid number of columns. Expected 16, got ' . count($row);
+          if (!isset($consolidatedErrors[$message])) {
+            $consolidatedErrors[$message] = [];
           }
+          $consolidatedErrors[$message][] = $rowNumber;
+          continue;
         }
-        continue;
-      }
 
-      $rowData['role'] = 'employee';
-      $rowData['phone_number'] = '+' . $rowData['phone_number'];
-      $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
-      $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
-      $rowData['created_by'] = $request->user()->id;
+        // Skip if this is the test.
+        if ($row[0] === 'sample@bms.com') {
+          continue;
+        }
 
-      if($request->user()->role === 'groupadmin' && !is_null($request->user()->group_id)) {
-        $rowData['group_id'] = $request->user()->group_id;
-      }
+        $affected++;
 
-      $insertPayload[] = $rowData;
-    }
-
-    // If there are any validation errors, return them
-    if (!empty($consolidatedErrors)) {
-      $formattedErrors = [];
-      foreach ($consolidatedErrors as $message => $rows) {
-        $formattedErrors[] = [
-          'message' => $message,
-          'rows' => $rows
+        // Create data array matching registration format
+        $rowData = [
+          'email' => $row[0],
+          'password' => $row[1],
+          'first_name' => $row[2],
+          'middle_name' => $row[3],
+          'last_name' => $row[4],
+          'phone_number' => '63' . $row[5],
+          'birth_date' => $row[6],
+          'gender' => $row[7],
+          'emergency_contact_name' => $row[8],
+          'emergency_contact_no' => '63' . $row[9],
+          'address1' => $row[10],
+          'address2' => $row[11],
+          'barangay' => $row[12],
+          'municipality' => $row[13],
+          'zip_code' => $row[14],
+          'province' => $row[15]
         ];
+
+        // Validate using Laravel's validator
+        $validator = Validator::make($rowData, [
+          'group_id' => 'nullable',
+          'first_name' => 'required',
+          'last_name' => 'required',
+          'middle_name' => 'nullable',
+          'email' => ['email', 'required', new UniqueWithinTransaction('users', 'email')],
+          'phone_number' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:emergency_contact_no', new UniqueWithinTransaction('users', 'phone_number')],
+          'birth_date' => 'required|date',
+          'gender' => 'required',
+          'emergency_contact_name' => 'required',
+          'emergency_contact_no' => ['required', 'numeric', 'min_digits:10', 'max_digits:15', 'different:phone_number'],
+          'address1' => 'required',
+          'address2' => 'nullable',
+          'barangay' => 'required',
+          'municipality' => 'required',
+          'zip_code' => 'required',
+          'province' => 'required',
+          'password' => 'required'
+        ]);
+
+        $validator->after(function ($validator) use ($existingEmailPhones, $rowData) {
+          if($existingEmailPhones->where('email', $rowData['email'])->count() > 0 && !$validator->errors()->has('email')) {
+            $validator->errors()->add('email', 'The email has already been taken.');
+          }
+
+          if($existingEmailPhones->where('phone_number', $rowData['phone_number'])->count() > 0 && !$validator->errors()->has('phone_number')) {
+            $validator->errors()->add('phone_number', 'The phone number has already been taken.');
+          }
+        });
+
+        if ($validator->fails()) {
+          $existingEmailPhones->add([
+            'row_number' => $rowNumber,
+            'email' => $rowData['email'],
+            'phone_number' => $rowData['phone_number']
+          ]);
+
+          $validationErrors = $validator->errors()->toArray();
+          foreach ($validationErrors as $field => $messages) {
+            foreach ($messages as $message) {
+              $errorKey = $field . ': ' . $message;
+              if (!isset($consolidatedErrors[$errorKey])) {
+                $consolidatedErrors[$errorKey] = [];
+              }
+              $consolidatedErrors[$errorKey][] = $rowNumber;
+            }
+          }
+          continue;
+        }
+
+        $existingEmailPhones->add([
+          'row_number' => $rowNumber,
+          'email' => $rowData['email'],
+          'phone_number' => $rowData['phone_number']
+        ]);
+
+        $rowData['role'] = 'employee';
+        $rowData['phone_number'] = '+' . $rowData['phone_number'];
+        $rowData['emergency_contact_no'] = '+' . $rowData['emergency_contact_no'];
+        $rowData['birth_date'] = Carbon::parse($rowData['birth_date']);
+        $rowData['created_by'] = $request->user()->id;
+
+        if ($request->user()->role === 'groupadmin' && !is_null($request->user()->group_id)) {
+          $rowData['group_id'] = $request->user()->group_id;
+        }
+
+        User::create($rowData);
       }
 
-      return response()->json([
-        'message' => 'Validation errors found in CSV file',
-        'errors' => $formattedErrors,
-        'permission_denied_count' => $permissionDeniedCount
-      ], 422);
-    }
+      // If there are any validation errors, return them
+      if (!empty($consolidatedErrors)) {
+        $formattedErrors = [];
+        foreach ($consolidatedErrors as $message => $rows) {
+          $formattedErrors[] = [
+            'message' => $message,
+            'rows' => $rows
+          ];
+        }
 
-    // If no valid rows to insert
-    if (empty($insertPayload)) {
-      return response()->json(
-        'No valid users to import.' .
+        DB::rollBack();
+
+        return response()->json([
+          'message' => 'Validation errors found in CSV file',
+          'errors' => $formattedErrors,
+          'permission_denied_count' => $permissionDeniedCount
+        ], 422);
+      }
+
+      // If no valid rows to insert
+      if (empty($insertPayload)) {
+        DB::rollBack();
+
+        return response()->json(
+          'No valid users to import.' .
           ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
-        422
-      );
+          422
+        );
+      }
+    } catch (Throwable $e) {
+      return response()->json(['message' => $e->getMessage()], 400);
     }
 
     try {
-      $affected = User::insertOrIgnore($insertPayload);
-
+      DB::commit();
       $request->user()->activityLogs()->create([
         'action' => 'ImportUsers',
         'description' => $affected . ' employees imported by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
@@ -256,9 +296,11 @@ class UserController extends Controller
         'message' => 'Imported ' . $affected . ' users!' .
           ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
         'affected' => $affected,
-        'total_rows' => count($insertPayload)
+        'total_rows' => $affected
       ]);
     } catch (Exception $e) {
+      return response()->json(['message' => $e->getMessage()], 400);
+    } catch (Throwable $e) {
       return response()->json(['message' => $e->getMessage()], 400);
     }
   }

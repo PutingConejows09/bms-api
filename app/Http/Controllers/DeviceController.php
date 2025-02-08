@@ -78,19 +78,11 @@ class DeviceController extends Controller {
     if($request->has('status') && !empty($request->input('status'))) {
       if (count($request->input('status')) === 1) {
         $devices = match($request->input('status')[0]) {
-          'active' => Device::all(),
+          'active' => Device::whereNull('deleted_at'),
           'inactive' => Device::onlyTrashed(),
           default => Device::withTrashed()
         };
       }
-    }
-
-    if($request->has('search')) {
-      $devices->where(function($q) use ($request) {
-        $q->where('model', 'like', '%' . $request->search . '%')
-          ->orWhere('group_id', 'like', '%' . $request->search . '%')
-          ->orWhere('serial_no', 'like', '%' . $request->search . '%');
-      });
     }
 
     if($request->has('groupId') && !empty($request->input('groupId'))) {
@@ -228,13 +220,13 @@ class DeviceController extends Controller {
     ]);
 
     try {
-      $device = Device::where('id', $deviceId)->get()->first();
+      $device = Device::withTrashed()->where('id', $deviceId)->get()->first();
       $device->update($formFields);
 
       $request->user()->activityLogs()->create([
         'action' => 'DeviceUpdated',
         'related_id' => $deviceId,
-        'description' => 'Device ' . $deviceId . ' was updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->auth()->id . ')',
+        'description' => 'Device ' . $deviceId . ' was updated by ' . $request->user()->first_name . ' ' . $request->user()->last_name . ' (' . $request->user()->id . ')',
         'metadata' => $formFields
       ]);
     }

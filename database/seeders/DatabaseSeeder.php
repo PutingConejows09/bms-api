@@ -49,5 +49,10 @@ class DatabaseSeeder extends Seeder {
       'key'=> 'SECONDARY_LOGO',
       'value'=> 'https://dai-solutions.ph/wp-content/uploads/2024/07/footer-logo.png'
     ]);
+
+    Setting::create([
+      'key'=> 'SCREEN_TIMEOUT',
+      'value'=> '60000' //1 MINUTE
+    ]);
   }
 }

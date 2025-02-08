@@ -8,33 +8,51 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Log;
+use Storage;
 
 class SettingsController extends Controller {
+  
   public function store(Request $request) {
-    if($request->user()->role !== 'superadmin') {
-      return response('Unauthorized.', 401);
+    if ($request->user()->role !== 'superadmin') {
+        return response('Unauthorized.', 401);
     }
 
+    Log::info($request->all());
+
     $formFields = $request->validate([
-      'key' => 'required',
-      'value' => 'required|nullable',
-      'fields' => 'nullable'
+        'key' => 'required',
+        'value' => 'required|nullable',
+        'fields' => 'nullable'
     ]);
+
+
+    if (in_array($request->post('key'), ['PRIMARY_LOGO', 'SECONDARY_LOGO'])) {
+      if ($request->hasFile('value')) {
+          $setting = Setting::where('key', $request->post('key'))->first();
+          if ($setting && $setting->value) {
+              Storage::disk('public')->delete($setting->value);
+          }
+          $file = $request->file('value');
+          $path = $file->store('logos', 'public');
+          $formFields['value'] = $path;
+      } else {
+          return response()->json(['message' => 'Invalid file upload.'], 400);
+      }
+  }
 
     $setting = Setting::where('key', $request->post('key'));
 
-    if($setting->count() > 0) {
-      $setting->update($formFields);
-      return response()->json([
-        'message' => 'Setting ' . $request->post('key') . ' successfully updated.'
-      ]);
-    }
-    else {
-      Setting::create($formFields);
-
-      return response()->json([
-        'message' => 'Setting ' . $request->post('key') . ' successfully created.'
-      ]);
+    if ($setting->count() > 0) {
+        $setting->update($formFields);
+        return response()->json([
+            'message' => 'Setting ' . $request->post('key') . ' successfully updated.'
+        ]);
+    } else {
+        Setting::create($formFields);
+        return response()->json([
+            'message' => 'Setting ' . $request->post('key') . ' successfully created.'
+        ]);
     }
   }
 
@@ -71,7 +89,13 @@ class SettingsController extends Controller {
 
     $outputAssoc = [];
     foreach(Setting::all() as $setting) {
-      $outputAssoc[$setting->key] = $setting->value;
+
+      if(in_array($setting->key, ['PRIMARY_LOGO', 'SECONDARY_LOGO'])) {
+        $outputAssoc[$setting->key] = $setting->value ? Storage::disk('public')->url($setting->value) : null;
+      }else{
+        $outputAssoc[$setting->key] = $setting->value;
+      }
+
     }
 
     return response()->json($outputAssoc);
