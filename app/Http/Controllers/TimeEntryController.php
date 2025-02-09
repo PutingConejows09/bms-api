@@ -133,8 +133,8 @@ class TimeEntryController extends Controller
     foreach ($timeEntries as $timeEntry) {
       $snapshotPath = isset($timeEntry['snapshot']) && isset($snapshotPaths[$timeEntry['snapshot']]) ? $snapshotPaths[$timeEntry['snapshot']] : null;
 
-      Log::info($snapshotRetention);
-      TimeEntry::create(array_merge([
+      // Log::info($snapshotRetention);
+      $created = TimeEntry::create([
         'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
         'type' => isset($timeEntry['type']) ? $timeEntry['type'] : '',
         'datetime' => $timeEntry['datetime'],
@@ -143,12 +143,12 @@ class TimeEntryController extends Controller
         'lon' => $timeEntry['lon'],
         'snapshot_path' => $snapshotPath,
         'device_id' => Device::where('serial_no', $timeEntry['serial_no'])->first()->id
-      ], $snapshotRetention));
+      ]);
 
-
-      Log::info('Time entries synced');
-
-      return response()->json('Synced');
     }
+
+    Log::info('Time entries synced');
+
+    return response()->json('Synced');
   }
 }
