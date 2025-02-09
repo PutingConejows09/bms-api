@@ -29,6 +29,9 @@ class DeviceController extends Controller {
 
   public function pushUpdate(Device $device){
 
+    $device->update([
+      'push_status' => 'on',
+    ]);
 
     return response()->json([
       'status' => 'ok'
@@ -36,6 +39,10 @@ class DeviceController extends Controller {
   }
 
   public function pullUpdate(Device $device){
+
+    $device->update([
+      'pull_status' => 'on',
+    ]);
 
     return response()->json([
       'status' => 'ok'
@@ -63,6 +70,8 @@ class DeviceController extends Controller {
       'overtime_in' => 'sometimes',
       'overtime_out' => 'sometimes',
       'metadata' => 'sometimes',
+      'push_status' => 'sometimes',
+      'pull_status' => 'sometimes',
     ]);
 
     $device = Device::where('serial_no', $validated['serial_no'])->first();
