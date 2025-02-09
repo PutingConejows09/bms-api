@@ -568,6 +568,7 @@ class UserController extends Controller
       'users.*.barangay' => 'required',
       'users.*.municipality' => 'required',
       'users.*.zip_code' => 'required',
+      'users.*.source' => 'required',
       'users.*.province' => 'required',
       'users.*.biometrics' => 'array',
       'users.*.biometrics' => 'array',

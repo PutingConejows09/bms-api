@@ -49,6 +49,29 @@ class DeviceController extends Controller {
     ]);
   }
 
+public function updatePushOrPullStatus(Request $request){
+
+    $validated = $request->validate([
+      'status' => 'required|in:push_status,pull_status',
+      'value' => 'required|in:off,pending',
+      'serial_no' => 'required|exists:devices,serial_no',
+    ]);
+
+    $device = Device::where('serial_no', $validated['serial_no'])->firstOrFail();
+
+    $device->update([
+      $validated['status'] => $validated['value'],
+      'is_online' => true,
+      'last_sync' => Carbon::now(),
+      'last_activity' => Carbon::now(),
+    ]);
+
+
+    return response()->json([
+      'status' => 'ok'
+    ]);
+  }
+
   public function sync(Request $request) {
 
     Log::info($request->all());

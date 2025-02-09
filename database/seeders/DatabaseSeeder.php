@@ -57,7 +57,7 @@ class DatabaseSeeder extends Seeder {
 
     Setting::create([
       'key'=> 'DEVICE_SYNC_INTERVAL',
-      'value'=> '5000' //1 MINUTE
+      'value'=> '60000' //1 MINUTE
     ]);
   }
 }
