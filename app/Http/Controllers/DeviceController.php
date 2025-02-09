@@ -27,7 +27,7 @@ class DeviceController extends Controller {
     return response()->json(Device::all());
   }
 
-  public function pushUpdate(){
+  public function pushUpdate(Device $device){
 
 
     return response()->json([
@@ -35,7 +35,7 @@ class DeviceController extends Controller {
     ]);
   }
 
-  public function pullUpdate(){
+  public function pullUpdate(Device $device){
 
     return response()->json([
       'status' => 'ok'
