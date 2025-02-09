@@ -27,6 +27,9 @@ return new class extends Migration {
       $table->boolean('break_out')->default(false);
       $table->boolean('overtime_in')->default(false);
       $table->boolean('overtime_out')->default(false);
+      $table->string('push_status')->default('off');
+      $table->string('pull_status')->default('off');
+      $table->json('metadata')->nullable();
       $table->softDeletes();
       $table->timestamps();
     });

@@ -538,7 +538,6 @@ class UserController extends Controller
 
   public function sync(Request $request): JsonResponse
   {
-
     Log::info($request->all());
 
     $user = $request->user();
@@ -587,8 +586,7 @@ class UserController extends Controller
         // check if email exists in the database
         $userExists = User::where('email', $user['email'])->first();
 
-
-        if ($userExists) {
+        if ($userExists && $user['source'] === 'existing') {
           $userExists->update(array_merge($user, [
             'is_synced' => 1,
             'role' => $userExists->role,
@@ -596,6 +594,10 @@ class UserController extends Controller
           ]));
         } else {
           $newUser = new User();
+          if ($userExists) {
+            $emailParts = explode('@', $user['email']);
+            $user['email'] = $emailParts[0] . '+conflict@' . $emailParts[1];
+        }
           $userExists = $newUser->create(array_merge($user, [
             'password' => bcrypt('the greatest password ever of bms'),
             'is_synced' => 1,

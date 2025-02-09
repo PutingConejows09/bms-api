@@ -128,6 +128,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/device/{device}/serial', [DeviceController::class, 'showBySerial'])->name('devices.showBySerial');
   Route::post('/device/{device}', [DeviceController::class, 'update'])->name('devices.update');
   Route::post('/bulk/devices', [DeviceController::class, 'bulkUpdateSettings'])->name('devices.bulkUpdateSettings');
+  Route::post('/devices/push', [DeviceController::class, 'pushUpdate'])->name('devices.pushUpdate');
+  Route::post('/devices/pull', [DeviceController::class, 'pullUpdate'])->name('devices.pullUpdate');
 
   Route::get('/groups', [GroupController::class, 'list'])->name('groups.list');
   Route::post('/groups/create', [GroupController::class, 'create'])->name('groups.create');

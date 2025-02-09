@@ -146,8 +146,9 @@ class TimeEntryController extends Controller
       ], $snapshotRetention));
 
 
-    Log::info('Time entries synced');
+      Log::info('Time entries synced');
 
-    return response()->json('Synced');
+      return response()->json('Synced');
+    }
   }
 }
