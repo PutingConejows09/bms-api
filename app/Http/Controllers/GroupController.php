@@ -22,7 +22,7 @@ class GroupController extends Controller {
 
     $authorizationHeader = $request->header('Authorization');
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
-    
+
     if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }
@@ -97,7 +97,6 @@ class GroupController extends Controller {
     }
 
     $formFields = $request->validate([
-      'group_id' => 'required|integer|exists:groups,id',
       'name' => 'required',
       'group_admin' => ['required', Rule::in(User::where('role', 'groupadmin')->whereNull('group_id')->get()->pluck('id')->toArray())],
       'employees' => ['required', 'array', Rule::in(User::where('role', 'employee')->whereNull('group_id')->get()->pluck('id')->toArray())],
