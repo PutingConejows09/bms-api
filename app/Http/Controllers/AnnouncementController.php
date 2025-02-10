@@ -100,7 +100,24 @@ class AnnouncementController extends Controller {
       'expiration' => 'required',
     ]);
 
-    Announcement::create($formFields);
+    $insertPayload = [];
+    if(is_array($formFields['user_id'])) {
+      foreach($formFields['user_id'] as $userId) {
+        $insertPayload[] = [
+          'user_id' => $userId,
+          'title' => $formFields['title'],
+          'message' => $formFields['message'],
+          'expiration' => Carbon::parse($formFields['expiration']),
+        ];
+      }
+    }
+
+    if(!empty($insertPayload)) {
+      Announcement::insert($insertPayload);
+    }
+    else {
+      Announcement::create($formFields);
+    }
 
     return response()->json(['message' => 'Announcement has been successfully created']);
   }
