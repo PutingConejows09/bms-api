@@ -248,7 +248,7 @@ class GroupController extends Controller {
   }
 
   public function removeEmployee(Request $request, string $groupId): JsonResponse {
-    if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+    if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
       return response()->json('Unauthorized.', 401);
     }
 
@@ -266,7 +266,7 @@ class GroupController extends Controller {
   }
 
   public function addEmployee(Request $request, string $groupId): JsonResponse {
-    if(in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
+    if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
       return response()->json('Unauthorized.', 401);
     }
 
