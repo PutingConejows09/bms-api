@@ -30,7 +30,7 @@ class UserController extends Controller
   {
     $request->validate([
       'id' => 'required|exists:users',
-      'merge_to' => 'required|exists:users'
+      'merge_to' => 'required|exists:users,id'
     ]);
 
     $user = User::find($request->id);
