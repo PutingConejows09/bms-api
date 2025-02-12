@@ -25,6 +25,37 @@ use function Sodium\add;
 
 class UserController extends Controller
 {
+
+  public function mergeUser(Request $request): JsonResponse
+  {
+    $request->validate([
+      'id' => 'required|exists:users',
+      'merge_to' => 'required|exists:users'
+    ]);
+
+    $user = User::find($request->id);
+    $mergeTo = User::find($request->merge_to);
+
+    // transfer all time entries
+    $user->timeEntries()->update([
+      'user_id' => $mergeTo->id
+    ]);
+
+    // transfer all biometrics
+    $user->biometrics()->update([
+      'user_id' => $mergeTo->id
+    ]);
+
+    // delete the user
+    $user->delete();
+
+    return response()->json([
+      'message' => 'User has been successfully merged.'
+    ]);
+
+  }
+
+
   /**
    * Returns the list of users in paginated form (20)
    */
