@@ -105,6 +105,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
   Route::get('/users', [UserController::class, 'users'])->name('users');
   Route::post('/users/import', [UserController::class, 'import'])->name('users.import');
+  Route::post('/users/merge', [UserController::class, 'mergeUser'])->name('user.mergeUser');
   Route::get('/users/count', [UserController::class, 'usersCount'])->name('users.count');
   Route::post('/users/archive', [UserController::class, 'archiveUsers'])->name('users.archiveUsers');
   Route::post('/users/delete', [UserController::class, 'deleteUsers'])->name('users.deleteUsers');
@@ -112,6 +113,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
   Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
   Route::get('/user/{user}', [UserController::class, 'show'])->name('user.show');
   Route::post('/user/{user}', [UserController::class, 'update'])->name('user.update');
+
   Route::post('/user/{user}/updatePassword', [UserController::class, 'updatePassword'])->name('user.updatePassword');
 
   Route::get('/sync/announcements', [AnnouncementController::class, 'sync'])->name('announcements.sync');
