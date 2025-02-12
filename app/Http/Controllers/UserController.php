@@ -90,8 +90,10 @@ class UserController extends Controller
       }
     }
 
-    if ($request->has('status') && !empty($request->input('status'))) {
+    if ($request->has('status') && !empty($request->input('status')) && $request->status !== 'conflict') {
       $query->whereIn('status', $request->input('status'));
+    } else if($request->has('status') && !empty($request->input('status')) && $request->status === 'conflict') {
+      $query->where('email', 'like', '%+conflict@%');
     }
 
     if ($request->has('available') && $request->input('available') !== '') {
