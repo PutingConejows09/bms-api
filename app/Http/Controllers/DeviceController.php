@@ -19,7 +19,7 @@ class DeviceController extends Controller {
 
     $authorizationHeader = $request->header('Authorization');
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
-    
+
     if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }
@@ -270,13 +270,13 @@ public function updatePushOrPullStatus(Request $request){
 
     foreach($devices as $device){
       $device->update([
-        'manual_time_entry' => true,
-        'check_in' => true,
-        'check_out' => true,
-        'break_in' => true,
-        'break_out' => true,
-        'overtime_in' => true,
-        'overtime_out' => true,
+        'manual_time_entry' => $formFields['manual_time_entry'],
+        'check_in' => $formFields['check_in'],
+        'check_out' => $formFields['check_out'],
+        'break_in' => $formFields['break_in'],
+        'break_out' => $formFields['break_out'],
+        'overtime_in' => $formFields['overtime_in'],
+        'overtime_out' => $formFields['overtime_out'],
       ]);
     }
 
