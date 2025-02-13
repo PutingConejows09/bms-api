@@ -174,6 +174,7 @@ public function updatePushOrPullStatus(Request $request){
 
     $formFields = $request->validate([
       'logo' => 'file|nullable',
+      'nickname' => 'nullable',
       'group_id' => 'required|exists:groups,id',
       'model' => 'required',
       'serial_no' => 'required|unique:devices',
@@ -290,6 +291,7 @@ public function updatePushOrPullStatus(Request $request){
 
     $formFields = $request->validate([
       'group_id' => 'nullable|exists:groups,id',
+      'nickname' => 'nullable',
       'model' => 'required',
       'serial_no' => ['required', Rule::unique('devices')->ignore($deviceId)],
       'logo_url' => 'nullable|url',
