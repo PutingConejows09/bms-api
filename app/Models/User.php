@@ -129,4 +129,9 @@ class User extends Authenticatable {
   public function activityLogs(): HasMany {
     return $this->hasMany(ActivityLog::class);
   }
+
+  public function timeEntries(): HasMany {
+    return $this->hasMany(TimeEntry::class);
+  }
+
 }
