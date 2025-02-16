@@ -21,6 +21,9 @@ class Employee extends User {
     return $this->hasMany(TimeEntry::class, 'user_id');
   }
 
+  /**
+   * Pulls up all the biometrics related to this employee.
+   */
   public function biometrics(): HasMany {
     return $this->hasMany(Biometric::class, 'user_id');
   }
