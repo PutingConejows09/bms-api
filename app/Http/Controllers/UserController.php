@@ -33,8 +33,8 @@ class UserController extends Controller
       'merge_to' => 'required|exists:users,id'
     ]);
 
-    $user = Employee::find($request->id);
-    $mergeTo = Employee::find($request->merge_to);
+    $user = Employee::findOrFail($request->id);
+    $mergeTo = Employee::findOrFail($request->merge_to);
 
     // transfer all time entries
     $user->timeEntries()->update([
