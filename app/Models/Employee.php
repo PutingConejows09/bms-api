@@ -20,4 +20,8 @@ class Employee extends User {
   public function timeEntries(): HasMany {
     return $this->hasMany(TimeEntry::class, 'user_id');
   }
+
+  public function biometrics(): HasMany {
+    return $this->hasMany(Biometric::class, 'user_id');
+  }
 }
