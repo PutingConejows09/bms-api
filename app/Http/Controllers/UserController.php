@@ -33,8 +33,8 @@ class UserController extends Controller
       'merge_to' => 'required|exists:users,id'
     ]);
 
-    $user = User::find($request->id);
-    $mergeTo = User::find($request->merge_to);
+    $user = Employee::find($request->id);
+    $mergeTo = Employee::find($request->merge_to);
 
     // transfer all time entries
     $user->timeEntries()->update([
@@ -131,7 +131,7 @@ class UserController extends Controller
 
     $authorizationHeader = $request->header('Authorization');
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
-    
+
     if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }
