@@ -12,6 +12,7 @@ use App\Models\Announcement;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\Group;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,7 +37,46 @@ Route::get('/all/devices', [DeviceController::class, 'getAll'])->name('devices.g
 Route::get('/sync/settings', [SettingsController::class, 'getDeviceSettings'])->name('settings.getDeviceSettings');
 
 Route::get('/migrate', function() {
-  Artisan::call('migrate:fresh --seed');
+  Setting::create([
+    'key'=> 'APP_TOKEN',
+    'value'=> 'client-123456'
+  ]);
+
+  Setting::create([
+    'key'=> 'SNAPSHOT_RETENTION',
+    'value'=> '43200' //30 DAYS
+  ]);
+
+  Setting::create([
+    'key'=> 'STRANGER_DETECTION',
+    'value'=> 'on'
+  ]);
+
+  Setting::create([
+    'key'=> 'FINGERPRINT_SCORE_THRESHOLD',
+    'value'=> '85'
+  ]);
+
+  Setting::create([
+    'key'=> 'PRIMARY_LOGO',
+    'value'=> 'https://dai-solutions.ph/wp-content/uploads/2024/07/logo-final-finale.png'
+  ]);
+
+  Setting::create([
+    'key'=> 'SECONDARY_LOGO',
+    'value'=> 'https://dai-solutions.ph/wp-content/uploads/2024/07/footer-logo.png'
+  ]);
+
+  Setting::create([
+    'key'=> 'SCREEN_TIMEOUT',
+    'value'=> '60000' //1 MINUTE
+  ]);
+
+  Setting::create([
+    'key'=> 'DEVICE_SYNC_INTERVAL',
+    'value'=> '60000' //1 MINUTE
+  ]);
+  
   return response()->json([
     'status' => 'ok'
   ]);
