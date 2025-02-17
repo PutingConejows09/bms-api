@@ -18,8 +18,6 @@ class SettingsController extends Controller {
         return response('Unauthorized.', 401);
     }
 
-    Log::info($request->all());
-
     $formFields = $request->validate([
         'key' => 'required',
         'value' => 'required|nullable',
@@ -96,6 +94,11 @@ class SettingsController extends Controller {
         $outputAssoc[$setting->key] = $setting->value;
       }
 
+      if($setting->key === 'STRANGER_DETECTION') {
+        if(!in_array($setting->value, ['on', 'off'])) {
+          $outputAssoc[$setting->key] = $setting->value == '1' ? 'on' : 'off';
+        }
+      }
     }
 
     return response()->json($outputAssoc);

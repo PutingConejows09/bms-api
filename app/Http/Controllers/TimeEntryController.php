@@ -133,7 +133,6 @@ class TimeEntryController extends Controller
     foreach ($timeEntries as $timeEntry) {
       $snapshotPath = isset($timeEntry['snapshot']) && isset($snapshotPaths[$timeEntry['snapshot']]) ? $snapshotPaths[$timeEntry['snapshot']] : null;
 
-      // Log::info($snapshotRetention);
       $created = TimeEntry::create([
         'user_id' => $users->where('email', $timeEntry['email'])->first()->id,
         'type' => isset($timeEntry['type']) ? $timeEntry['type'] : '',

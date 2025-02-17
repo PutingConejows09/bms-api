@@ -571,13 +571,11 @@ class UserController extends Controller
 
   public function sync(Request $request): JsonResponse
   {
-    Log::info($request->all());
 
     $user = $request->user();
     $role = $user->role;
 
     if (!in_array($role, ['groupadmin', 'superadmin'])) {
-      Log::info("Unauthorized access to sync users.");
       return response()->json([
         'message' => 'Unauthorized'
       ], 401);
@@ -611,8 +609,6 @@ class UserController extends Controller
     ]);
 
 
-    Log::info("Syncing users, count: " . count($validated['users']));
-
     DB::beginTransaction();
 
     try {
@@ -638,7 +634,6 @@ class UserController extends Controller
             'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
 
-          Log::info("New user created: " . $userExists->id);
         }
 
          if(isset($user['deleted_at'])) {
@@ -660,7 +655,6 @@ class UserController extends Controller
         $biometrics->where('is_synced', 0)->each(function ($biometric) use ($userExists, $userBiometrics) {
           $biometric['is_synced'] = 1;
           $biometric['user_id'] = $userExists->id;
-          Log::info("User Id: "  . $userExists->id);
 
           $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
           if ($existingBiometric) {
@@ -687,7 +681,6 @@ class UserController extends Controller
         'message' => $e->getMessage()
       ], 400);
     }
-    Log::info("Syncing users done.");
 
     return response()->json('Users have been successfully synced.');
   }

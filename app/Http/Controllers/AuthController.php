@@ -70,8 +70,6 @@ class AuthController extends Controller {
       'password' => 'required'
     ]);
 
-    Log::info($formFields);
-
     $user = User::where('email', $formFields['email'])->first();
 
     if(!$user || !Hash::check($formFields['password'], $user->password)) {

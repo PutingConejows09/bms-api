@@ -14,10 +14,7 @@ class AnnouncementController extends Controller {
     $user = $request->user();
     $role = $user->role;
 
-    Log::info("User: " . $user);
-
     if (!in_array($role, ['groupadmin', 'superadmin'])) {
-        Log::info("Unauthorized access to sync users.");
         return response()->json([
             'message' => 'Unauthorized'
         ], 401);
