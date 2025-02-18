@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class Setting extends Model {
   use HasUserTracking;
 
+  public $incrementing = false;
+  protected $primaryKey = 'key';
   protected $with = ['creator', 'updater'];
 
   protected $fillable = [
