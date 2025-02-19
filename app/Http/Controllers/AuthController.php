@@ -19,7 +19,7 @@ class AuthController extends Controller {
 
     $authorizationHeader = $request->header('Authorization');
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
-    
+
     if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }
@@ -57,7 +57,14 @@ class AuthController extends Controller {
       'password' => 'required'
     ]);
 
-    User::create($formFields);
+    $id = User::create($formFields)->id;
+
+    $request->user()->activityLogs()->create([
+      'action' => 'UserCreate',
+      'related_id' => null,
+      'description' => $formFields['first_name'] . ' ' . $formFields['last_name'] . "(#$id " . $formFields['email'] . ')' . ' of role ' . $formFields['role'] . ' created',
+      'metadata' => $formFields ?? []
+    ]);
 
     return [
       'message' => 'User successfully registered.'
