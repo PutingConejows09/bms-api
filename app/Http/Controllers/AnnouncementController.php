@@ -98,7 +98,7 @@ class AnnouncementController extends Controller {
     ]);
 
     $insertPayload = [];
-    if(is_array($formFields['user_id'])) {
+    if(isset($formFields['user_id']) && is_array($formFields['user_id'])) {
       foreach($formFields['user_id'] as $userId) {
         $insertPayload[] = [
           'user_id' => $userId,
