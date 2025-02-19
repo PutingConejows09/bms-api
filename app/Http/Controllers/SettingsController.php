@@ -12,7 +12,7 @@ use Log;
 use Storage;
 
 class SettingsController extends Controller {
-  
+
   public function store(Request $request) {
     if ($request->user()->role !== 'superadmin') {
         return response('Unauthorized.', 401);
@@ -37,17 +37,33 @@ class SettingsController extends Controller {
       } else {
           return response()->json(['message' => 'Invalid file upload.'], 400);
       }
-  }
+    }
 
     $setting = Setting::where('key', $request->post('key'));
 
     if ($setting->count() > 0) {
         $setting->update($formFields);
+
+        $request->user()->activityLogs()->create([
+          'action' => 'SettingUpdate',
+          'related_id' => null,
+          'description' => 'Settings ' . $formFields['key'] . ' updated to value: ' . $formFields['value'],
+          'metadata' => $formFields['fields'] ?? []
+        ]);
+
         return response()->json([
             'message' => 'Setting ' . $request->post('key') . ' successfully updated.'
         ]);
     } else {
         Setting::create($formFields);
+
+        $request->user()->activityLogs()->create([
+          'action' => 'SettingCreate',
+          'related_id' => null,
+          'description' => 'Settings ' . $formFields['key'] . ' created with value of: ' . $formFields['value'],
+          'metadata' => $formFields['fields'] ?? []
+        ]);
+
         return response()->json([
             'message' => 'Setting ' . $request->post('key') . ' successfully created.'
         ]);
@@ -77,10 +93,10 @@ class SettingsController extends Controller {
   }
 
   public function getDeviceSettings(Request $request){
-    
+
     $authorizationHeader = $request->header('Authorization');
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
-    
+
     if ($authorizationHeader !== "Bearer $appToken") {
         return response()->json(['message' => 'Unauthorized'], 401);
     }

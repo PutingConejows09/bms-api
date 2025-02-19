@@ -455,7 +455,8 @@ class UserController extends Controller
     }
 
     $usersAffected = User::whereIn('id', $request->get('users'))->whereNotIn('id', [1, ...$groupAdminsWithGroup])->whereNull('deleted_at')->update([
-      'status' => 'inactive'
+      'status' => 'inactive',
+      'group_id' => null
     ]);
 
     Biometric::whereIn('user_id', $request->get('users'))->delete();
