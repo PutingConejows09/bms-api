@@ -71,7 +71,7 @@ class SettingsController extends Controller {
   }
 
   public function list(Request $request) {
-    if($request->user()->role !== 'superadmin') {
+    if(!in_array($request->user()->role, ['superadmin', 'groupadmin'])) {
       return response('Unauthorized.', 401);
     }
 
