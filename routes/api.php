@@ -67,7 +67,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     if($role === 'superadmin') {
       $groupAdminTotal = User::where('role', 'groupadmin')->count();
-      $groupAdminAssigned = User::whereNotNull('group_id')->count();
+      $groupAdminAssigned = User::where('role', 'groupadmin')->whereNotNull('group_id')->count();
       $groupAdminUnassigned = $groupAdminTotal - $groupAdminAssigned;
 
       $extraRules = [
