@@ -140,6 +140,7 @@ class TimeEntryController extends Controller
         'is_synced' => true,
         'lat' => $timeEntry['lat'],
         'lon' => $timeEntry['lon'],
+        'snapshot' => $snapshotPath,
         'snapshot_path' => $snapshotPath,
         'device_id' => Device::where('serial_no', $timeEntry['serial_no'])->first()->id
       ]);
