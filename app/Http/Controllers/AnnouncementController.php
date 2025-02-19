@@ -90,6 +90,7 @@ class AnnouncementController extends Controller {
       return response()->json('Unauthorized.', 401);
     }
 
+    // Hello Test
     $formFields = $request->validate([
       'user_id' => ['exists:users,id', 'nullable'],
       'title' => 'required',
