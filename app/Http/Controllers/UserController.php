@@ -280,6 +280,8 @@ class UserController extends Controller
         }
 
         User::create($rowData);
+
+        $insertPayload[] = $rowData;
       }
 
       // If there are any validation errors, return them
