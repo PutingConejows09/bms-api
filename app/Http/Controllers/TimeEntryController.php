@@ -105,8 +105,10 @@ class TimeEntryController extends Controller
 
     $validated = $request->validate([
       'time_entries' => 'required',
-      'snapshots' => 'required'
+      'snapshots' => 'nullable'
     ]);
+
+
 
     $validated['time_entries'] = json_decode($validated['time_entries'], true);
     $timeEntries = $validated['time_entries'];
@@ -115,7 +117,7 @@ class TimeEntryController extends Controller
 
     $users = User::whereIn('email', collect($timeEntries)->pluck('email'))->get();
 
-    $snapshots = $request->file('snapshots');
+    $snapshots = $request->file('snapshots', []);
     $snapshotPaths = [];
 
     foreach ($snapshots as $snapshot) {
@@ -123,12 +125,12 @@ class TimeEntryController extends Controller
       $snapshotPaths[$snapshot->getClientOriginalName()] = $path;
     }
 
-    $snapshotRetention = (int) Setting::where('key', 'SNAPSHOT_RETENTION')->get()->first()?->value ?? [];
+  /*   $snapshotRetention = (int) Setting::where('key', 'SNAPSHOT_RETENTION')->get()->first()?->value ?? [];
     if (!empty($snapshotRetention)) {
       $snapshotRetention = ['expiration_date' => Carbon::now()->addMinutes($snapshotRetention)];
     } else {
       $snapshotRetention = [];
-    }
+    } */
 
     foreach ($timeEntries as $timeEntry) {
       $snapshotPath = isset($timeEntry['snapshot']) && isset($snapshotPaths[$timeEntry['snapshot']]) ? $snapshotPaths[$timeEntry['snapshot']] : null;

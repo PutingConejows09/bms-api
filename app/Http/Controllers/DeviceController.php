@@ -74,6 +74,8 @@ public function updatePushOrPullStatus(Request $request){
 
   public function sync(Request $request) {
 
+    Log::alert('Syncing devices', ['request' => $request->all()]);
+
     $validated = $request->validate([
       'lat' => 'sometimes',
       'lon' => 'sometimes',

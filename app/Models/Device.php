@@ -43,6 +43,7 @@ class Device extends Model implements HasMedia {
       'break_out' => 'boolean',
       'overtime_in' => 'boolean',
       'overtime_out' => 'boolean',
+      'is_online' => 'boolean',
     ];
   }
 
