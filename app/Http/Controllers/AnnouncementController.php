@@ -20,11 +20,7 @@ class AnnouncementController extends Controller {
         ], 401);
     }
 
-    $announcements = Announcement::whereHas('user', function ($query) use ($role, $user) {
-        if ($role === 'groupadmin') {
-            $query->where('group_id', $user->group_id);
-        }
-    })->where('expiration', '>=', Carbon::now())->with('user:id,email')->get();
+    $announcements = Announcement::with('user:id,email')->get();
 
     $announcementsWithUserEmail = $announcements->map(function ($announcement) {
       return [
