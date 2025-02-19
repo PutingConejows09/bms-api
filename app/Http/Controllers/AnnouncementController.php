@@ -20,7 +20,7 @@ class AnnouncementController extends Controller {
         ], 401);
     }
 
-    $announcements = Announcement::with('user:id,email')->get();
+    $announcements = Announcement::where('expiration', '>=', Carbon::now())->with('user:id,email')->get();
 
     $announcementsWithUserEmail = $announcements->map(function ($announcement) {
       return [
@@ -29,7 +29,7 @@ class AnnouncementController extends Controller {
         'title' => $announcement->title,
         'message' => $announcement->message,
         'expiration' => $announcement->expiration,
-        'email' => $announcement->user->email,
+        'email' => $announcement?->user?->email,
       ];
     });
 
