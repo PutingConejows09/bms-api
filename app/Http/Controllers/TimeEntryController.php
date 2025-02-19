@@ -54,12 +54,22 @@ class TimeEntryController extends Controller
 
     $query = TimeEntry::query();
 
-    if ($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
-      if ($request->input('search_type') === 'full_name') {
-        $query->whereRaw("CONCAT(first_name, ' ', last_name, ' ', COALESCE(middle_name, '')) LIKE ?", ["%{$request->input('search_value')}%"]);
-      } else {
-        $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
-      }
+    if($request->has('search') && !empty($request->input('search'))) {
+      $query->whereHas('employee', function($q) use ($request) {
+        $q->where(DB::raw("CONCAT(first_name, ' ', last_name)"), 'like', '%' . $request->search . '%')
+          ->orWhere('first_name', 'like', '%' . $request->search . '%')
+          ->orWhere('last_name', 'like', '%' . $request->search . '%')
+          ->orWhere('email', 'like', '%' . $request->search . '%')
+          ->orWhere('phone_number', 'like', '%' . $request->search . '%');
+      });
+    }
+
+    if($request->has('date_start') && !empty($request->input('date_start'))) {
+      $query->where('datetime', '>=', Carbon::parse($request->date_start));
+    }
+
+    if($request->has('date_end') && !empty($request->input('date_end'))) {
+      $query->where('datetime', '<=', Carbon::parse($request->date_end)->endOfDay());
     }
 
     if ($request->has('date_start') && !empty($request->input('date_start'))) {
