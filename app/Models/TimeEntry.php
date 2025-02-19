@@ -52,7 +52,7 @@ class TimeEntry extends Model implements HasMedia {
   protected $appends = ['snapshot'];
 
   public function getSnapshotAttribute(): string|null {
-    return $this->getMedia()->first() === null ? null : $this->getMedia()->first()->getFullUrl();
+    return $this->snapshot_path ?? null;
   }
 
   public function employee(): BelongsTo {
