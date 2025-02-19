@@ -62,7 +62,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     $devicesOffline = $devicesTotal - $devicesOnline;
 
     $employeesTotal = $role === 'superadmin' ? Employee::count() : Employee::where('group_id', $request->user()->group_id)->count();
-    $employeesAssigned = $role === 'superadmin' ? Employee::whereNull('group_id')->count() : Employee::where('group_id', $request->user()->group_id)->whereNull('group_id')->count();
+    $employeesAssigned = $role === 'superadmin' ? Employee::whereNotNull('group_id')->count() : Employee::where('group_id', $request->user()->group_id)->whereNotNull('group_id')->count();
     $employeesUnassigned = $employeesTotal - $employeesAssigned;
 
     if($role === 'superadmin') {
