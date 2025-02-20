@@ -17,6 +17,12 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', function(Request $request) {
+  return response()->json([
+    'version' => config('app.version', '1.0.0')
+  ]);
+});
+
 Route::get('/health', function(Request $request) {
   return response()->json([
     'status' => 'ok'
@@ -36,12 +42,12 @@ Route::get('/sync/time-entries/{groupId}', [TimeEntryController::class, 'syncDat
 Route::get('/all/devices', [DeviceController::class, 'getAll'])->name('devices.getAll');
 Route::get('/sync/settings', [SettingsController::class, 'getDeviceSettings'])->name('settings.getDeviceSettings');
 
-Route::get('/migrate', function() {
-  Artisan::call('migrate:fresh --seed');
-  return response()->json([
-    'status' => 'ok'
-  ]);
-});
+//Route::get('/migrate', function() {
+//  Artisan::call('migrate:fresh --seed');
+//  return response()->json([
+//    'status' => 'ok'
+//  ]);
+//});
 
 Route::middleware(['auth:sanctum'])->group(function () {
   Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
