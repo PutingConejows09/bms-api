@@ -46,14 +46,22 @@ class AnnouncementController extends Controller {
           $announcements = Announcement::whereNull('user_id');
         }
         else {
-          $announcements = Announcement::where('user_id', auth()->user()->id);
+          if($request->user()->role === 'superadmin') {
+            $announcements = Announcement::where('expiration', '>=', Carbon::now());
+          } else {
+            $announcements = Announcement::where('user_id', auth()->user()->id);
+          }
         }
       }
       else {
-        $announcements = Announcement::where(function (Builder $query) {
-          $query->where('user_id', auth()->user()->id)
-            ->orWhereNull('user_id');
-        });
+        if($request->user()->role === 'superadmin') {
+          $announcements = Announcement::where('expiration', '>=', Carbon::now());
+        } else {
+          $announcements = Announcement::where(function (Builder $query) {
+            $query->where('user_id', auth()->user()->id)
+              ->orWhereNull('user_id');
+          });
+        }
       }
 
       $limit = 20;
