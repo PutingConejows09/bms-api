@@ -109,7 +109,7 @@ class UserController extends Controller
     };
 
     if ($request->has('selectall') && $request->input('selectall') !== '') {
-      return response()->json(['content' => $userList->orderByDesc('id')->get()]);
+      return response()->json(['content' => $userList->orderByDesc('id')->limit(5000)->get()]);
     }
 
     $userList = $userList->orderByDesc('id')->paginate($limit);
