@@ -52,7 +52,6 @@ class UserController extends Controller
     return response()->json([
       'message' => 'User has been successfully merged.'
     ]);
-
   }
 
 
@@ -75,16 +74,15 @@ class UserController extends Controller
 
     $query = User::whereNot('id', $request->user()->id);
 
-    if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
-      if($request->input('search_type') === 'full_name') {
+    if ($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
+      if ($request->input('search_type') === 'full_name') {
         $query->whereRaw("CONCAT(first_name, ' ', last_name, ' ', COALESCE(middle_name, '')) LIKE ?", ["%{$request->input('search_value')}%"]);
-      }
-      else {
+      } else {
         $query->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
       }
     }
 
-    if($request->user()->role === 'superadmin') {
+    if ($request->user()->role === 'superadmin') {
       if ($request->has('roles') && !empty($request->input('roles'))) {
         $query->whereIn('role', $request->input('roles'));
       }
@@ -92,7 +90,7 @@ class UserController extends Controller
 
     if ($request->has('status') && !empty($request->input('status')) && $request->status !== 'conflict') {
       $query->whereIn('status', $request->input('status'));
-    } else if($request->has('status') && !empty($request->input('status')) && $request->status === 'conflict') {
+    } else if ($request->has('status') && !empty($request->input('status')) && $request->status === 'conflict') {
       $query->where('email', 'like', '%+conflict@%');
     }
 
@@ -104,13 +102,13 @@ class UserController extends Controller
 
     $userList = match ($role) {
       'superadmin' => $query,
-      'groupadmin' => $query->where(function($q) use ($groupId) {
+      'groupadmin' => $query->where(function ($q) use ($groupId) {
         return $q->where('group_id', $groupId)->orWhereNull('group_id');
       })->where('role', 'employee'),
       default => $user
     };
 
-    if($request->has('selectall') && $request->input('selectall') !== '') {
+    if ($request->has('selectall') && $request->input('selectall') !== '') {
       return response()->json(['content' => $userList->orderByDesc('id')->get()]);
     }
 
@@ -137,7 +135,7 @@ class UserController extends Controller
     $appToken = Setting::where('key', 'APP_TOKEN')->first()?->value ?? 'client-123456';
 
     if ($authorizationHeader !== "Bearer $appToken") {
-        return response()->json(['message' => 'Unauthorized'], 401);
+      return response()->json(['message' => 'Unauthorized'], 401);
     }
 
 
@@ -238,11 +236,11 @@ class UserController extends Controller
         ]);
 
         $validator->after(function ($validator) use ($existingEmailPhones, $rowData) {
-          if($existingEmailPhones->where('email', $rowData['email'])->count() > 0 && !$validator->errors()->has('email')) {
+          if ($existingEmailPhones->where('email', $rowData['email'])->count() > 0 && !$validator->errors()->has('email')) {
             $validator->errors()->add('email', 'The email has already been taken.');
           }
 
-          if($existingEmailPhones->where('phone_number', $rowData['phone_number'])->count() > 0 && !$validator->errors()->has('phone_number')) {
+          if ($existingEmailPhones->where('phone_number', $rowData['phone_number'])->count() > 0 && !$validator->errors()->has('phone_number')) {
             $validator->errors()->add('phone_number', 'The phone number has already been taken.');
           }
         });
@@ -313,7 +311,7 @@ class UserController extends Controller
 
         return response()->json(
           'No valid users to import.' .
-          ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
+            ($permissionDeniedCount > 0 ? ' Ignored ' . $permissionDeniedCount . ' users due to role restriction.' : ''),
           422
         );
       }
@@ -358,11 +356,10 @@ class UserController extends Controller
       ->whereNot('id', $request->user()->id)
       ->whereNull('deleted_at');
 
-    if($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
-      if($request->input('search_type') === 'full_name') {
+    if ($request->has('search_type') && !empty($request->input('search_type')) && !empty($request->has('search_value'))) {
+      if ($request->input('search_type') === 'full_name') {
         $statusCounts->whereRaw("CONCAT(first_name, ' ', last_name, ' ', COALESCE(middle_name, '')) LIKE ?", ["%{$request->input('search_value')}%"]);
-      }
-      else {
+      } else {
         $statusCounts->whereLike($request->input('search_type'), '%' . $request->search_value . '%');
       }
     }
@@ -383,13 +380,12 @@ class UserController extends Controller
         $statusCounts->whereNotNull('group_id');
     }
 
-    if($request->user()->role === 'superadmin') {
+    if ($request->user()->role === 'superadmin') {
       $statusCounts = match ($request->get('page')) {
         'employee' => $statusCounts->where('role', 'employee'),
         default => $statusCounts->whereNot('role', 'employee')
       };
-    }
-    else {
+    } else {
       $statusCounts = $statusCounts->where(function (Builder $query) use ($request) {
         $query->where('group_id', $request->user()->group_id)
           ->orWhereNull('group_id');
@@ -398,7 +394,7 @@ class UserController extends Controller
 
     $statusCounts = $statusCounts->groupBy('status')->get();
     $response = [];
-    foreach($statusCounts as $statusCount) {
+    foreach ($statusCounts as $statusCount) {
       $response[$statusCount->status] = $statusCount->count;
     }
 
@@ -456,7 +452,7 @@ class UserController extends Controller
     $superDuperAdminInDelete = in_array(1, $request->get('users'));
     $groupAdminsWithGroup = array_intersect($request->get('users'), User::where('role', 'groupadmin')->whereNotNull('group_id')->get()->pluck('id')->toArray());
 
-    if(count($groupAdminsWithGroup) > 0) {
+    if (count($groupAdminsWithGroup) > 0) {
       return response()->json(['errors' => 'Unable to delete assigned users'], 422);
     }
 
@@ -508,7 +504,7 @@ class UserController extends Controller
     $superDuperAdminInDelete = in_array(1, $request->get('users'));
     $groupAdminsWithGroup = array_intersect($request->get('users'), User::where('role', 'groupadmin')->whereNotNull('group_id')->get()->pluck('id')->toArray());
 
-    if(count($groupAdminsWithGroup) > 0) {
+    if (count($groupAdminsWithGroup) > 0) {
       return response()->json(['errors' => 'Unable to delete assigned users'], 422);
     }
 
@@ -634,19 +630,31 @@ class UserController extends Controller
           if ($userExists) {
             $emailParts = explode('@', $user['email']);
             $user['email'] = $emailParts[0] . '+conflict@' . $emailParts[1];
-        }
+          }
+
+          // Check if phone number already exists
+          $phoneExists = User::where('phone_number', $user['phone_number'])->first();
+          if ($phoneExists) {
+            $user['phone_number'] = $user['phone_number'] . '+conflict' . rand(1000, 9999);
+          }
+
+          // Check if emergency contact number already exists
+          $emergencyContactExists = User::where('emergency_contact_no', $user['emergency_contact_no'])->first();
+          if ($emergencyContactExists) {
+            $user['emergency_contact_no'] = $user['emergency_contact_no'] . '+conflict' . rand(1000, 9999);
+          }
+
           $userExists = $newUser->create(array_merge($user, [
             'password' => bcrypt('the greatest password ever of bms'),
             'is_synced' => 1,
             'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
           ]));
-
         }
 
-         if(isset($user['deleted_at'])) {
-            $deletedByUser = User::where('email', $user['deleted_by'])->first();
-            DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
-         }
+        if (isset($user['deleted_at'])) {
+          $deletedByUser = User::where('email', $user['deleted_by'])->first();
+          DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
+        }
 
         $biometrics = collect($user['biometrics']);
         $userBiometrics = $userExists->biometrics;
@@ -699,13 +707,13 @@ class UserController extends Controller
       'password' => 'required_with:new_password'
     ];
 
-    if($request->user()->role === 'superadmin' && $user->id !== $request->user()->id) {
+    if ($request->user()->role === 'superadmin' && $user->id !== $request->user()->id) {
       unset($passwordRule['password']);
     }
 
     $formFields = $request->validate($passwordRule);
 
-    if(isset($passwordRule['password']) && !Hash::check($formFields['password'], $user->password)) {
+    if (isset($passwordRule['password']) && !Hash::check($formFields['password'], $user->password)) {
       return response()->json([
         'message' => 'The password is incorrect.',
         'errors' => [
