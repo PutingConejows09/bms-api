@@ -683,7 +683,9 @@ class UserController extends Controller
           if ($existingBiometric->type === 'fingerprint') {
             $existingBiometric->fingerprints()->delete();
             foreach ($biometric['fingerprints'] as $fingerprint) {
-              $existingBiometric->fingerprints()->create($fingerprint);
+              if (isset($fingerprint['key']) && $fingerprint['key']) {
+                $existingBiometric->fingerprints()->create($fingerprint);
+              }
             }
           }
         });
