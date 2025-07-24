@@ -67,9 +67,6 @@ class UserController extends Controller
     $limit = 20;
     if ($request->has('limit')) {
       $limit = (int) $request->input('limit');
-      if ($limit > 100) {
-        $limit = 100;
-      }
     }
 
     $query = User::whereNot('id', $request->user()->id);

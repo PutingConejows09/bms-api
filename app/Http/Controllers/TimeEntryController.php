@@ -47,9 +47,6 @@ class TimeEntryController extends Controller
     $limit = 20;
     if ($request->has('limit')) {
       $limit = (int)$request->input('limit');
-      if ($limit > 100) {
-        $limit = 100;
-      }
     }
 
     $query = TimeEntry::query();

@@ -67,9 +67,6 @@ class AnnouncementController extends Controller {
       $limit = 20;
       if ($request->has('limit')) {
         $limit = (int) $request->input('limit');
-        if ($limit > 100) {
-          $limit = 100;
-        }
       }
 
       $output = $announcements->where('expiration', '>=', Carbon::now())->paginate($limit);
