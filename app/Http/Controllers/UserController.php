@@ -569,8 +569,19 @@ class UserController extends Controller
     return response()->json(($usersAffected > 1 ? 'Users' : 'User') . ' has been successfully restored');
   }
 
+  /**
+   * FIXED: Sync users from Android devices
+   * 
+   * Changes from original:
+   * 1. Accept 'users' as string instead of array (matches TimeEntryController pattern)
+   * 2. Decode JSON string to array using json_decode()
+   * 3. Validate each user individually after decoding
+   * 4. Added face image file upload handling
+   * 5. Store face_image_url in biometrics table for cross-device recognition
+   */
   public function sync(Request $request): JsonResponse
   {
+    Log::info('User sync request received');
 
     $user = $request->user();
     $role = $user->role;
@@ -581,79 +592,114 @@ class UserController extends Controller
       ], 401);
     }
 
+    // ✅ FIX #1: Accept as string (like TimeEntryController), not array
     $validated = $request->validate([
-      'users' => 'required|array',
-      'users.*.group_id' => 'required',
-      'users.*.role' => 'required',
-      'users.*.first_name' => 'required',
-      'users.*.last_name' => 'required',
-      'users.*.middle_name' => 'nullable',
-      'users.*.email' => ['email', 'required'],
-      'users.*.phone_number' => ['required'],
-      'users.*.birth_date' => 'required|date',
-      'users.*.gender' => 'required',
-      'users.*.emergency_contact_name' => 'required',
-      'users.*.emergency_contact_no' => 'required',
-      'users.*.address1' => 'required',
-      'users.*.address2' => 'nullable',
-      'users.*.barangay' => 'required',
-      'users.*.municipality' => 'required',
-      'users.*.zip_code' => 'required',
-      'users.*.source' => 'required',
-      'users.*.province' => 'required',
-      'users.*.biometrics' => 'array',
-      'users.*.biometrics' => 'array',
-      // 'users.*.deleted_at' => 'nullable',
-      'users.*.status' => 'required',
-      'users.*.deleted_by' => 'nullable'
+      'users' => 'required',
+      'face_images' => 'nullable'  // Face image files
     ]);
 
+    // ✅ FIX #2: Decode JSON string to array
+    $validated['users'] = json_decode($validated['users'], true);
+
+    // ✅ FIX #3: Validate that decode was successful
+    if (!is_array($validated['users'])) {
+      return response()->json([
+        'message' => 'Invalid users data format. Expected JSON array.'
+      ], 422);
+    }
+
+    Log::info("Syncing users, count: " . count($validated['users']));
+
+    // ✅ FIX #4: Validate each user in the decoded array
+    foreach ($validated['users'] as $index => $userData) {
+      $validator = Validator::make($userData, [
+        'group_id' => 'required',
+        'role' => 'required',
+        'first_name' => 'required',
+        'last_name' => 'required',
+        'middle_name' => 'nullable',
+        'email' => ['email', 'required'],
+        'phone_number' => ['required'],
+        'birth_date' => 'required|date',
+        'gender' => 'required',
+        'emergency_contact_name' => 'required',
+        'emergency_contact_no' => 'required',
+        'address1' => 'required',
+        'address2' => 'nullable',
+        'barangay' => 'required',
+        'municipality' => 'required',
+        'zip_code' => 'required',
+        'source' => 'required',
+        'province' => 'required',
+        'biometrics' => 'array',
+        'status' => 'required',
+        'deleted_by' => 'nullable'
+      ]);
+
+      if ($validator->fails()) {
+        return response()->json([
+          'message' => "Validation failed for user at index {$index}",
+          'errors' => $validator->errors()
+        ], 422);
+      }
+    }
+
+    // ✅ FIX #5: Handle face image uploads (critical for cross-device recognition)
+    $faceImages = $request->file('face_images', []);
+    $faceImagePaths = [];
+
+    foreach ($faceImages as $key => $faceImage) {
+      // Store in public/face_images directory
+      $path = $faceImage->store('face_images', 'public');
+      $faceImagePaths[$key] = $path;
+      Log::info("Face image uploaded: {$key} -> {$path}");
+    }
 
     DB::beginTransaction();
 
     try {
-      foreach ($validated['users'] as $user) {
+      foreach ($validated['users'] as $userData) {
         // check if email exists in the database
-        $userExists = User::where('email', $user['email'])->first();
+        $userExists = User::where('email', $userData['email'])->first();
 
-        if ($userExists && $user['source'] === 'existing') {
-          $userExists->update(array_merge($user, [
+        if ($userExists && $userData['source'] === 'existing') {
+          $userExists->update(array_merge($userData, [
             'is_synced' => 1,
             'role' => $userExists->role,
-            'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
+            'group_id' => $userData['group_id'] == '0' ? null : $userData['group_id']
           ]));
         } else {
           $newUser = new User();
           if ($userExists) {
-            $emailParts = explode('@', $user['email']);
-            $user['email'] = $emailParts[0] . '+conflict@' . $emailParts[1];
+            $emailParts = explode('@', $userData['email']);
+            $userData['email'] = $emailParts[0] . '+conflict@' . $emailParts[1];
           }
 
           // Check if phone number already exists
-          $phoneExists = User::where('phone_number', $user['phone_number'])->first();
+          $phoneExists = User::where('phone_number', $userData['phone_number'])->first();
           if ($phoneExists) {
-            $user['phone_number'] = $user['phone_number'] . '+conflict' . rand(1000, 9999);
+            $userData['phone_number'] = $userData['phone_number'] . '+conflict' . rand(1000, 9999);
           }
 
           // Check if emergency contact number already exists
-          $emergencyContactExists = User::where('emergency_contact_no', $user['emergency_contact_no'])->first();
+          $emergencyContactExists = User::where('emergency_contact_no', $userData['emergency_contact_no'])->first();
           if ($emergencyContactExists) {
-            $user['emergency_contact_no'] = $user['emergency_contact_no'] . '+conflict' . rand(1000, 9999);
+            $userData['emergency_contact_no'] = $userData['emergency_contact_no'] . '+conflict' . rand(1000, 9999);
           }
 
-          $userExists = $newUser->create(array_merge($user, [
+          $userExists = $newUser->create(array_merge($userData, [
             'password' => bcrypt('the greatest password ever of bms'),
             'is_synced' => 1,
-            'group_id' => $user['group_id'] == '0' ? null : $user['group_id']
+            'group_id' => $userData['group_id'] == '0' ? null : $userData['group_id']
           ]));
         }
 
-        if (isset($user['deleted_at'])) {
-          $deletedByUser = User::where('email', $user['deleted_by'])->first();
-          DB::table('users')->where('email', $user['email'])->update(['deleted_at' => $user['deleted_at'], 'updated_by' => $deletedByUser->id]);
+        if (isset($userData['deleted_at'])) {
+          $deletedByUser = User::where('email', $userData['deleted_by'])->first();
+          DB::table('users')->where('email', $userData['email'])->update(['deleted_at' => $userData['deleted_at'], 'updated_by' => $deletedByUser->id]);
         }
 
-        $biometrics = collect($user['biometrics']);
+        $biometrics = collect($userData['biometrics']);
         $userBiometrics = $userExists->biometrics;
 
         // Delete biometrics that are not present in the new biometrics collection
@@ -664,9 +710,20 @@ class UserController extends Controller
           $biometric->delete();
         });
 
-        $biometrics->where('is_synced', 0)->each(function ($biometric) use ($userExists, $userBiometrics) {
+        $biometrics->where('is_synced', 0)->each(function ($biometric) use ($userExists, $userBiometrics, $faceImagePaths) {
           $biometric['is_synced'] = 1;
           $biometric['user_id'] = $userExists->id;
+
+          // ✅ CRITICAL: Handle face image URL for cross-device recognition
+          if ($biometric['type'] === 'face' && isset($biometric['face_image_key'])) {
+            $faceImageKey = $biometric['face_image_key'];
+            
+            if (isset($faceImagePaths[$faceImageKey])) {
+              // Generate public URL for the uploaded face image
+              $biometric['face_image_url'] = asset('storage/' . $faceImagePaths[$faceImageKey]);
+              Log::info("Face image URL set: {$biometric['face_image_url']}");
+            }
+          }
 
           $existingBiometric = $userBiometrics->firstWhere('type', $biometric['type']);
           if ($existingBiometric) {
@@ -688,6 +745,7 @@ class UserController extends Controller
         });
       }
       DB::commit();
+      Log::info('User sync completed successfully');
     } catch (Exception $e) {
       DB::rollBack();
       Log::error("Error syncing users: " . $e->getMessage());
